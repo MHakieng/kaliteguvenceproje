@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: Henüz yok.
+- Son onaylanan görev: G001 — Repo, kaynak belgeler ve ekip çalışma kuralları.
 - Devam eden: Yok.
-- İnceleme bekleyen: G001 — Repo, kaynak belgeler ve ekip çalışma kuralları.
-- Engel: G002 için G001 inceleme onayı ve `DONE` kaydı gerekiyor.
-- Sıradaki uygun görev: G001 onayından sonra G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
+- İnceleme bekleyen: Yok.
+- Engel: Yok.
+- Sıradaki uygun görev: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı (TODO).
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -20,3 +20,11 @@ Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md pa
 - Git ve dosya kontrolleri: `git rev-parse --show-toplevel` proje kökünü, `git branch --show-current` main dalını gösterdi. `git remote -v` boş çıktı verdi. `git check-ignore` örnek ortam dosyası, SQLite, token, log, cache ve yerel kanıt yollarında beklendiği gibi çalıştı. Paylaşılabilir `.env.example` izlenebilir durumda. `rg --files --hidden -g manage.py -g '!**/.git/**'` eşleşme bulmadı.
 - Uygulama testleri ve migration: NOT_RUN. Bu görevde Django uygulaması ve migration bulunmuyor.
 - İnceleme ve devir: Kaynak bağlantılarını, yerel Git akışını ve örnek ortam ayarlarını inceleyin. G001 onayına kadar G002 bekler.
+
+### Kapanış kontrolleri · 2026-12-10
+
+- Kaynak incelemesi: `pdftotext -layout -enc UTF-8` ile Teknik V2’nin 27, Ürün V4’ün 29 ve Nihai V3.1’in 17 sayfası bölüm ve ekleriyle incelendi. Boş veya okunamayan bölüm saptanmadı. Teknik V2’de üç projenin klasör sınırları, yedi platform app’inin sorumlulukları, model ve DRF sözleşmeleri, HTTP adaptörleri, worker ve dört katmanlı test stratejisi doğrulandı. Referans hedefin primary/outbox işlemi atomik, cache ve search ayrı SQLite veritabanlarında. İkinci hedef dış API gözlemleriyle sınırlı. V3.1’deki açık teknoloji soruları ve daha geniş çekirdek senaryo listesi için kullanıcı kararları ve Teknik V2’nin 12 P0 senaryosu esas alındı.
+- Yerel klon: `git clone --no-hardlinks` yalnız proje klasörünü kaynak aldı. Önceki commit `999a04dcc8c747100cb929644ef255acaf331f1c` temiz bir klonda doğrulandı. Üç PDF’nin SHA-256 değerleri eşleşti. İlk metin karşılaştırmasında Git’in Windows satır sonu dönüşümü görüldü. Tekrarda TASKS.md, PROGRESS.md, README.md, .gitignore ve .env.example, CRLF/LF eşitlenerek kaynakla aynı bulundu. İki denemede de yalnızca oluşturulan geçici klon kaldırıldı.
+- Depo bağımsızlığı: `git rev-parse --absolute-git-dir` iki farklı Git kökü gösterdi. Üst deponun HEAD, config, ref ve nesne dosyalarına ait 48 SHA-256 özeti başarılı klon kontrolü öncesi ve sonrasında eşleşti. Önceki G001 oturumunun başına ait özet bulunmadığından geriye dönük hash karşılaştırması yapılamadı. Üst depoya yönelik yeni işlemler salt okumaydı. DataJourney deposunda `git remote -v` boş çıktı verdi.
+- Belge tutarlılığı: PowerShell ile README bağlantıları, kaynak belge yolları, Django + DRF kararı, yerel Git akışı ve G001/G002 durumları karşılaştırıldı. Kapanışta TASKS.md ve PROGRESS.md aynı onay geçişini kaydetti.
+- Sonuç: Kullanıcının koşullu onayı başarıyla tamamlanan kontrollerle kesinleşti. G001 `REVIEW → DONE`. G002 `TODO` ve sıradaki uygun görev. Bu kapanış yalnızca TASKS.md ve PROGRESS.md’yi günceller. Kapanış commit’i `git log -1 --format=%H -- PROGRESS.md` ile bulunur.

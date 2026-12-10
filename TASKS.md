@@ -83,7 +83,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 
 | ID | Görev | Öncelik | Bağımlılık | Sorumlu rol (kişi atanınca değişir) | Durum | Branch / SHA |
 |---|---|---|---|---|---|---|
-| [G001](#g001) | Repo, kaynak belgeler ve ekip çalışma kuralları | P0 | — | Ortak | `REVIEW` | main |
+| [G001](#g001) | Repo, kaynak belgeler ve ekip çalışma kuralları | P0 | — | Ortak | `DONE` | main |
 | [G002](#g002) | Django bağımlılıkları, kalite araçları ve pytest altyapısı | P0 | G001 | Platform | `TODO` | — |
 | [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `TODO` | — |
 | [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `TODO` | — |
@@ -740,6 +740,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-10 | Kullanıcı (inceleme), Codex (kayıt) | G001 | REVIEW → DONE | main | Tam PDF incelemesi, geçici yerel klon ve depo bağımsızlığı doğrulandı. Ayrıntılar PROGRESS.md dosyasında. | G002 sıradaki uygun görev, başlamadı. |
 | 2026-12-10 | Codex (hazırlayan) | G001 | REVIEW | main | Kaynak ve dosya kontrolleri PROGRESS.md kaydında | G001 onayından sonra G002 |
 | 2026-10-13 | Planlama | — | İlk backlog oluşturuldu; tüm görevler TODO | Henüz repo bağlı değil | Uygulama/test çalıştırılmadı | G001 ile başlanacak |
 
