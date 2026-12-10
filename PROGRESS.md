@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G001 — Repo, kaynak belgeler ve ekip çalışma kuralları.
-- Devam eden: Yok.
-- İnceleme bekleyen: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
+- Son onaylanan görev: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
+- Devam eden: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
+- İnceleme bekleyen: Yok.
 - Engel: Yok.
-- Sıradaki uygun görev: G002 onayından sonra G003 — Üç bağımsız Django+DRF projesinin iskeleti.
+- Sıradaki uygun görev: G003 yürütülüyor.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -38,3 +38,7 @@ Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md pa
 - Temiz ortam kontrolleri: `python -m venv` ve `python -m pip install -r requirements.txt` başarılı (20 paket). `python -m pip check` bağımlılık hatası bulmadı. `pytest --version` 9.2.0, `ruff --version` 0.17.6 gösterdi. `pytest -q` iki testi 0,25 saniyede geçirdi. İlk `pytest.exe -q` çağrısı proje kökü modül arama yolunda olmadığı için `No module named 'tests'` ile durdu. `pytest.ini` içine `pythonpath = .` eklendi ve aynı temiz ortamda komut tekrar başarıyla çalıştırıldı. `ruff check .` ve `python -m django check --settings=tests.settings` hatasız geçti.
 - Ortam notu: Sandbox içinde kayıtlı Windows Store Python çalışmadı ve paket dizinine erişim kısıtlandı. Makinedeki çalışır Python 3.12.12 ile proje içi sanal ortam kuruldu. PyPI erişimi onaylı komut üzerinden sağlandı. Doğrulama Windows’ta yapıldı.
 - Migration ve devir: Proje modeli veya migration eklenmedi. Uygulama iskeletleri G003 kapsamındadır. G002 inceleme bekliyor. G003, G002 onaylanınca uygun olur.
+
+### G002 inceleme onayı · 2026-12-10
+
+Kullanıcı `c8cdcee335ebb58b9680a431b928253e59d303f3` teslimini onayladı. G002 `REVIEW → DONE` durumuna geçirildi. G003 bağımlılığı karşılandı.
