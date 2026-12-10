@@ -4,9 +4,9 @@
 
 - Son onaylanan görev: G001 — Repo, kaynak belgeler ve ekip çalışma kuralları.
 - Devam eden: Yok.
-- İnceleme bekleyen: Yok.
+- İnceleme bekleyen: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
 - Engel: Yok.
-- Sıradaki uygun görev: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı (TODO).
+- Sıradaki uygun görev: G002 onayından sonra G003 — Üç bağımsız Django+DRF projesinin iskeleti.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -28,3 +28,13 @@ Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md pa
 - Depo bağımsızlığı: `git rev-parse --absolute-git-dir` iki farklı Git kökü gösterdi. Üst deponun HEAD, config, ref ve nesne dosyalarına ait 48 SHA-256 özeti başarılı klon kontrolü öncesi ve sonrasında eşleşti. Önceki G001 oturumunun başına ait özet bulunmadığından geriye dönük hash karşılaştırması yapılamadı. Üst depoya yönelik yeni işlemler salt okumaydı. DataJourney deposunda `git remote -v` boş çıktı verdi.
 - Belge tutarlılığı: PowerShell ile README bağlantıları, kaynak belge yolları, Django + DRF kararı, yerel Git akışı ve G001/G002 durumları karşılaştırıldı. Kapanışta TASKS.md ve PROGRESS.md aynı onay geçişini kaydetti.
 - Sonuç: Kullanıcının koşullu onayı başarıyla tamamlanan kontrollerle kesinleşti. G001 `REVIEW → DONE`. G002 `TODO` ve sıradaki uygun görev. Bu kapanış yalnızca TASKS.md ve PROGRESS.md’yi günceller. Kapanış commit’i `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+
+## G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı
+
+- Tarih: 2026-12-10. Rol: Platform. Hazırlayan: Codex. Dal: `main`. Başlangıç kaydı: `3725dee`. Teslim commit’i `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Ön koşul: G001 `DONE`, başlangıç HEAD `f2f46f758d89b7ef61bf21c4c55cf5ce2ffdb41d`, çalışma ağacı temizdi. Teknik V2’nin teknoloji (s. 4–5), test (s. 19) ve kurulum (s. 21) bölümleri kontrol edildi.
+- Dosyalar: `.python-version` ve `requirements.txt` Python ve bağımlılık sürümlerini sabitliyor. `pyproject.toml` Ruff hedefini, `pytest.ini` pytest-django ayarlarını tutuyor. `tests/__init__.py`, `tests/settings.py` ve `tests/test_toolchain.py` bellek içi SQLite üzerinde ORM ve DRF JSON smoke testlerini sağlıyor. `README.md` yerel kurulum ve CI kalite komutlarını, `TASKS.md` ile `PROGRESS.md` görev durumu ve devri belgeliyor.
+- Kurulan sürümler: Python 3.12.12, Django 5.2.20 LTS, DRF 3.18.3, httpx 0.29.0, pytest 9.2.0, pytest-django 4.14.0 ve Ruff 0.17.6. `pip freeze` ile doğrulanan geçişli sürümler `requirements.txt` içinde sabit. Testler hazır küçük verilerle çalıştığı için Faker eklenmedi.
+- Temiz ortam kontrolleri: `python -m venv` ve `python -m pip install -r requirements.txt` başarılı (20 paket). `python -m pip check` bağımlılık hatası bulmadı. `pytest --version` 9.2.0, `ruff --version` 0.17.6 gösterdi. `pytest -q` iki testi 0,25 saniyede geçirdi. İlk `pytest.exe -q` çağrısı proje kökü modül arama yolunda olmadığı için `No module named 'tests'` ile durdu. `pytest.ini` içine `pythonpath = .` eklendi ve aynı temiz ortamda komut tekrar başarıyla çalıştırıldı. `ruff check .` ve `python -m django check --settings=tests.settings` hatasız geçti.
+- Ortam notu: Sandbox içinde kayıtlı Windows Store Python çalışmadı ve paket dizinine erişim kısıtlandı. Makinedeki çalışır Python 3.12.12 ile proje içi sanal ortam kuruldu. PyPI erişimi onaylı komut üzerinden sağlandı. Doğrulama Windows’ta yapıldı.
+- Migration ve devir: Proje modeli veya migration eklenmedi. Uygulama iskeletleri G003 kapsamındadır. G002 inceleme bekliyor. G003, G002 onaylanınca uygun olur.

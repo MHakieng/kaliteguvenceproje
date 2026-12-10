@@ -18,6 +18,24 @@ Platform, referans test uygulaması ve farklı şemalı ikinci test API’si ayr
 
 FastAPI, Pydantic tabanlı mimari, React, TypeScript, Celery, Redis, Kafka ve Kubernetes kapsam dışıdır. G001 aşamasında proje belgeleri ve yerel çalışma düzeni hazırlanır.
 
+## Geliştirme ortamı ve kalite kontrolleri
+
+Python sürümü `.python-version` dosyasında 3.12.12 olarak sabitlenir. Bu yorumlayıcıyla proje kökünde bir sanal ortam oluştur. Windows PowerShell komutları:
+
+```powershell
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\pytest.exe --version
+.\.venv\Scripts\pytest.exe -q
+.\.venv\Scripts\ruff.exe check .
+```
+
+POSIX sistemlerinde sanal ortam komutları `.venv/bin/` altındadır. Yerel ve CI doğrulamasında aynı bağımlılık dosyası, `pip check`, `pytest -q` ve `ruff check .` kullanılır.
+
+Kökteki `pytest.ini`, `pytest-django` ile araç zincirini bellek içi SQLite kullanan `tests.settings` üzerinden doğrular. Uygulama testleri için her Django projesi kendi test ayarlarını kullanacak ve ayrı pytest çağrısında seçilecek. Proje iskeletleri oluşturulduğunda ilgili projede `manage.py check`, model değiştiğinde de `makemigrations --check --dry-run` kalite kapısına eklenir.
+
 ## Kaynaklar
 
 Karar önceliği kullanıcı kararları, Teknik Mimari V2, Ürün Ana Kapsam V4, Nihai Kapsam V3.1 ve TASKS.md görev kuralları sırasındadır. Kapsam veya mimari değişikliği kullanıcı onayı gerektirir. Onaylı kararlar `docs/adr/` altında kaydedilir.
