@@ -1,0 +1,46 @@
+# Python ortamları ve üretilen dosyalar
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Yerel yapılandırma ve kimlik bilgileri
+.env
+.env.*
+!.env.example
+secrets/
+tokens/
+*.token
+*.pem
+*.key
+
+# SQLite ve yardımcı dosyaları
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Test çıktıları ve yerel artefaktlar
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+test-results/
+*.log
+logs/
+artifacts/
+local_evidence/
+tmp/
+*.tmp
