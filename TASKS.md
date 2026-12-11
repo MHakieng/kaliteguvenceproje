@@ -86,7 +86,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G001](#g001) | Repo, kaynak belgeler ve ekip çalışma kuralları | P0 | — | Ortak | `DONE` | main |
 | [G002](#g002) | Django bağımlılıkları, kalite araçları ve pytest altyapısı | P0 | G001 | Platform | `DONE` | main / c8cdcee |
 | [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `DONE` | main / 0a5f8fa |
-| [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `IN_PROGRESS` | main |
+| [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `REVIEW` | main |
 | [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `TODO` | — |
 | [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `TODO` | — |
 | [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `TODO` | — |
@@ -183,7 +183,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 - **Öncelik:** P0 · **Rol:** Platform · **Tahmini büyüklük:** M · **Bağımlılık:** G003.
 - **Yapılacak iş:** Örnek çevre değişkenlerini, 8000/8001/8002 portlarını ve platform worker sürecini başlatma/durdurma akışını tanımla. Scriptler yanlış port, eksik environment ve migration hatasını açık raporlasın; daha sonra gelecek app migrationlarını destekleyebilsin.
-- **İlgili dosya/klasörler:** `scripts/setup_local.sh; scripts/run_local.sh; scripts/smoke_test.sh; .env.example; README.md`.
+- **İlgili dosya/klasörler:** `scripts/local.py; .env.example; README.md`.
 - **Kabul ölçütü:** Temiz kurulum yönergeleri tekrarlanabilir; scripts hata durumunda başarı mesajı basmaz. Windows kullanımı varsayılmıyorsa sınırı yaz.
 - **İncelemeye gönderilecek kanıt:** Kurulum logu, health smoke sonucu, varsa bilinen eksikler.
 
@@ -740,6 +740,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | Codex (hazırlayan) | G004 | IN_PROGRESS → REVIEW | main | Temiz Windows kurulum, üç canlı HTTP 200, güvenli durdurma, 9 pytest ve Ruff başarılı. | G004 incelemesi bekleniyor. G005 başlamadı. |
 | 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G003 | REVIEW → DONE | main / 0a5f8fa | Kullanıcı incelemesi onaylandı. | G004 uygun. |
 | 2026-12-10 | Codex (hazırlayan) | G003 | IN_PROGRESS → REVIEW | main | 3 Django check, 9 pytest, Ruff, ayrı SQLite ve 3 canlı HTTP 200 doğrulandı. | G003 incelemesi bekleniyor. G004 başlamadı. |
 | 2026-12-10 | Kullanıcı (inceleme), Codex (kayıt) | G002 | REVIEW → DONE | main / c8cdcee | Kullanıcı incelemesi onaylandı. | G003 uygun. |

@@ -3,10 +3,10 @@
 ## Güncel Durum
 
 - Son onaylanan görev: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
-- Devam eden: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
-- İnceleme bekleyen: Yok.
+- Devam eden: Yok.
+- İnceleme bekleyen: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
 - Engel: Yok.
-- Sıradaki uygun görev: G004 yürütülüyor.
+- Sıradaki uygun görev: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli (TODO).
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -56,3 +56,14 @@ Kullanıcı `c8cdcee335ebb58b9680a431b928253e59d303f3` teslimini onayladı. G002
 ### G003 inceleme onayı · 2026-12-11
 
 Kullanıcı `0a5f8fa510ec2ad8a67778fc42a373c9ac453360` teslimini onayladı. G003 `REVIEW → DONE` durumuna geçirildi. G004 bağımlılığı karşılandı.
+
+## G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu
+
+- Tarih: 2026-12-11. Rol: Platform. Hazırlayan: Codex. Dal: `main`. G003 onayı ve başlangıç commit’i `bbc0e24`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Değişiklikler: `scripts/local.py` tek giriş noktasında `setup`, `start` ve `smoke` komutlarını sağlar. `.env.example` ve README kurulum, port, durdurma ve kalite komutlarını açıklar. TASKS ve PROGRESS durum ve devir kayıtları güncellendi. Python ve paket pinleri korundu.
+- Kullanım: `python scripts/local.py setup`; `.\.venv\Scripts\python.exe scripts/local.py start`; ikinci terminalde `.\.venv\Scripts\python.exe scripts/local.py smoke`. Durdurma ilk terminalde Ctrl+C ile yapılır. Başlatıcı yalnızca kendi süreç tanıtıcılarını kullanır.
+- Temiz Windows kopyası: `scripts/local.py setup` ile yeni venv oluşturuldu ve 20 sabit paket kuruldu. `pip check` ve üç `manage.py check` hatasız. `manage.py migrate --noinput` üç ayrı SQLite dosyasına sırasıyla 18, 14 ve 14 yerleşik migration uyguladı. Mevcut ana venv ile ikinci bir `setup` da başarılıydı.
+- Eşzamanlı başlatma ve smoke: 8000 platform, 8001 referans SUT, 8002 ikinci SUT. Üç `GET /health/` beklenen servis kimliğiyle HTTP 200. Durdurma yolu Windows’ta Ctrl+C ile aynı `KeyboardInterrupt` tetiklenerek sınandı. Üç port kapandı. 8001’i tutan ayrı dinleyiciyle port çakışması komutu kod 1 döndürdü. Dinleyici bağlantı kabul etmeye devam etti. Eksik `.env`, geçersiz port, uygulanmamış migration ve kapalı serviste smoke için kod 1 doğrulandı.
+- Giderilen hatalar: Sandbox PyPI erişimini WinError 10013 ile engelledi. Onaylı kurulumla paketler kuruldu. İlk durdurma denemesinde Windows venv başlatıcısının altındaki Django açık kaldı. Gerçek yorumlayıcı doğrudan, venv ayarları korunarak başlatıldı. Ana ortamda ve temiz kopyada durdurma doğrulaması geçti.
+- Regresyon: Kök pytest 2/2, platform 3/3, referans 2/2, ikinci SUT 2/2. `ruff check .`, `git diff --check` ve `git check-ignore -v` başarılı. `.env`, venv, SQLite ve geçici doğrulama çıktıları Git dışında. `.env.example` izleniyor.
+- Devir: G004 incelemede. G005 `TODO` ve bu oturumda başlatılmadı. Worker yönetim komutu hazır olduğunda aynı başlatma akışına eklenecek.

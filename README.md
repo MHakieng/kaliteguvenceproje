@@ -18,33 +18,43 @@ Platform, referans test uygulaması ve farklı şemalı ikinci test API’si ayr
 
 FastAPI, Pydantic tabanlı mimari, React, TypeScript, Celery, Redis, Kafka ve Kubernetes kapsam dışıdır. G001 aşamasında proje belgeleri ve yerel çalışma düzeni hazırlanır.
 
-## Geliştirme ortamı ve kalite kontrolleri
+## Yerel kurulum ve servisler
 
-Python sürümü `.python-version` dosyasında 3.12.12 olarak sabitlenir. Bu yorumlayıcıyla proje kökünde bir sanal ortam oluştur. Windows PowerShell komutları:
+Proje kökünde, `.python-version` dosyasındaki Python 3.12.12 ile çalıştırın. `setup` mevcut `.venv` ortamını kullanır veya ilk kurulumda oluşturur. Sabit paketleri kurar ve üç projenin Django kontrollerini ve migration’larını çalıştırır.
 
 ```powershell
-python --version
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\pytest.exe --version
-.\.venv\Scripts\pytest.exe -q
-.\.venv\Scripts\ruff.exe check .
+python scripts/local.py setup
+.\.venv\Scripts\python.exe scripts/local.py start
 ```
 
-POSIX sistemlerinde sanal ortam komutları `.venv/bin/` altındadır. Yerel ve CI doğrulamasında aynı bağımlılık dosyası, `pip check`, `pytest -q` ve `ruff check .` kullanılır.
-
-Her Django iskeleti kendi ayar modülünü ve SQLite dosyasını kullanır. Yerel adresler platform için `127.0.0.1:8000`, referans SUT için `127.0.0.1:8001`, ikinci SUT için `127.0.0.1:8002`. Her servisin canlılık adresi `GET /health/`. Yerel Django ayarları süreç ortamındaki `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` ve projeye özgü anahtarı okur.
-
-Kök pytest çağrısı G002 araç zinciri testlerini çalıştırır. Her uygulamanın suite’i kendi bellek içi SQLite ayarlarıyla ayrı süreçte çalışır:
+`start` üç servisi aynı terminalde çalıştırır ve hazır olduklarında health durumlarını gösterir. Durdurmak için o terminalde **Ctrl+C** kullanın. İkinci bir PowerShell terminalinde üç servisi birlikte doğrulayın:
 
 ```powershell
+.\.venv\Scripts\python.exe scripts/local.py smoke
+```
+
+| Servis | Varsayılan health adresi | Yerel SQLite dosyası |
+| --- | --- | --- |
+| Platform | http://127.0.0.1:8000/health/ | `platform/platform.sqlite3` |
+| Referans SUT | http://127.0.0.1:8001/health/ | `sut_reference/primary.sqlite3` |
+| İkinci SUT | http://127.0.0.1:8002/health/ | `sut_secondary/secondary.sqlite3` |
+
+`setup`, eksik `.env` dosyasını `.env.example` üzerinden oluşturur. Değerleri tırnaksız `ANAHTAR=DEĞER` biçiminde yazın. Süreç ortamındaki değişkenler dosyadakilere göre önceliklidir. Port çakışmasında portu kullanan uygulamayı kendiniz kapatın veya `.env` içinde ilgili portu değiştirip tekrar başlatın. Yeni migration’lar geldiğinde `setup` komutunu yeniden çalıştırın.
+
+POSIX sistemlerinde `.venv/bin/python` kullanılır. Servisler yerel geliştirme için loopback adresine bağlanır. Worker, kendi yönetim komutu geliştirildiğinde başlatma akışına eklenecek.
+
+## Kalite kontrolleri
+
+Kök pytest çağrısı G002 araç zincirini doğrular. Üç Django projesinin pytest grupları ayrı süreçlerde ve bellek içi SQLite ile çalışır.
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pytest -q
 foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
-    .\.venv\Scripts\python.exe "$project/manage.py" check
-    if ($LASTEXITCODE -ne 0) { break }
-    .\.venv\Scripts\pytest.exe -q -o "pythonpath=$project" --ds=config.settings.test "$project/tests"
+    & $python -m pytest -q -o "pythonpath=$project" --ds=config.settings.test "$project/tests"
     if ($LASTEXITCODE -ne 0) { break }
 }
+.\.venv\Scripts\ruff.exe check .
 ```
 
 Model değişikliklerinde ilgili projede `makemigrations --check --dry-run` da çalıştırılır.
