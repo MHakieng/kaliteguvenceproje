@@ -34,7 +34,20 @@ python -m venv .venv
 
 POSIX sistemlerinde sanal ortam komutları `.venv/bin/` altındadır. Yerel ve CI doğrulamasında aynı bağımlılık dosyası, `pip check`, `pytest -q` ve `ruff check .` kullanılır.
 
-Kökteki `pytest.ini`, `pytest-django` ile araç zincirini bellek içi SQLite kullanan `tests.settings` üzerinden doğrular. Uygulama testleri için her Django projesi kendi test ayarlarını kullanacak ve ayrı pytest çağrısında seçilecek. Proje iskeletleri oluşturulduğunda ilgili projede `manage.py check`, model değiştiğinde de `makemigrations --check --dry-run` kalite kapısına eklenir.
+Her Django iskeleti kendi ayar modülünü ve SQLite dosyasını kullanır. Yerel adresler platform için `127.0.0.1:8000`, referans SUT için `127.0.0.1:8001`, ikinci SUT için `127.0.0.1:8002`. Her servisin canlılık adresi `GET /health/`. Yerel Django ayarları süreç ortamındaki `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` ve projeye özgü anahtarı okur.
+
+Kök pytest çağrısı G002 araç zinciri testlerini çalıştırır. Her uygulamanın suite’i kendi bellek içi SQLite ayarlarıyla ayrı süreçte çalışır:
+
+```powershell
+foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
+    .\.venv\Scripts\python.exe "$project/manage.py" check
+    if ($LASTEXITCODE -ne 0) { break }
+    .\.venv\Scripts\pytest.exe -q -o "pythonpath=$project" --ds=config.settings.test "$project/tests"
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
+Model değişikliklerinde ilgili projede `makemigrations --check --dry-run` da çalıştırılır.
 
 ## Kaynaklar
 

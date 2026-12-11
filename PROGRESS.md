@@ -3,10 +3,10 @@
 ## Güncel Durum
 
 - Son onaylanan görev: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
-- Devam eden: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
-- İnceleme bekleyen: Yok.
+- Devam eden: Yok.
+- İnceleme bekleyen: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
 - Engel: Yok.
-- Sıradaki uygun görev: G003 yürütülüyor.
+- Sıradaki uygun görev: G003 onayından sonra G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -42,3 +42,13 @@ Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md pa
 ### G002 inceleme onayı · 2026-12-10
 
 Kullanıcı `c8cdcee335ebb58b9680a431b928253e59d303f3` teslimini onayladı. G002 `REVIEW → DONE` durumuna geçirildi. G003 bağımlılığı karşılandı.
+
+## G003 — Üç bağımsız Django+DRF projesinin iskeleti
+
+- Tarih: 2026-12-10. Rol: Platform. Hazırlayan: Codex. Dal: `main`. G002 kullanıcı onayı ve başlangıç kaydı `f84a649`. Teslim commit’i `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `platform/`, `sut_reference/` ve `sut_secondary/` altında `manage.py`, `config/{urls,wsgi}.py`, `config/settings/{base,local,test}.py`, paket başlangıç dosyaları ve ayrı health testleri oluşturuldu. `platform/templates/base.html` Django Templates başlangıç şablonu. Kök `pytest.ini` G002 suite’ini kök `tests/` dizininde tutar. README, TASKS ve PROGRESS güncellendi.
+- Kararlar: Üç ayrı process ve SQLite dosyası, DRF `GET /health/` JSON yanıtı, test ayarlarında bellek içi SQLite. Platformun Django Templates ayarları ve temel şablonu etkin. Yerel ayarlar süreç ortamından okunur. Django 5.2.20 ve DRF 3.18.3 pinleri korundu.
+- Kontroller: Her proje için `python <proje>/manage.py check` hatasız. Kök `pytest -q` 2/2. Ayrı süreçlerde `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>/tests` platform 3/3, referans 2/2, ikinci SUT 2/2. `ruff check .` ve `git diff --check` başarılı. İlk Ruff çalışmasındaki altı gereksiz `noqa` kaldırıldı ve komut tekrar geçti.
+- Canlı HTTP: Üç `manage.py runserver 127.0.0.1:<port> --noreload` süreci aynı anda çalıştırıldı. httpx GET sonuçları: 8000 → 200 `{"status":"ok","service":"platform"}`; 8001 → 200 `{"status":"ok","service":"sut_reference"}`; 8002 → 200 `{"status":"ok","service":"sut_secondary"}`. Doğrulama sonunda süreçler kapatıldı.
+- Veritabanı ve bağımlılık denetimi: `manage.py shell -c` üzerinden etkin ayarlar doğrulandı. `manage.py migrate --noinput --verbosity 0` ile `platform/platform.sqlite3` (18), `sut_reference/primary.sqlite3` (14), `sut_secondary/secondary.sqlite3` (14) Django yerleşik migration kaydı ayrı dosyalara uygulandı. Proje kaynaklarında AST import taraması karşılıklı proje veya ORM modeli importu bulmadı. Proje migration’ı eklenmedi.
+- Devir: G003 incelemede. G004 `TODO` ve G003 onayına kadar bekliyor.

@@ -85,7 +85,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 |---|---|---|---|---|---|---|
 | [G001](#g001) | Repo, kaynak belgeler ve ekip çalışma kuralları | P0 | — | Ortak | `DONE` | main |
 | [G002](#g002) | Django bağımlılıkları, kalite araçları ve pytest altyapısı | P0 | G001 | Platform | `DONE` | main / c8cdcee |
-| [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `IN_PROGRESS` | main |
+| [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `REVIEW` | main |
 | [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `TODO` | — |
 | [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `TODO` | — |
 | [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `TODO` | — |
@@ -740,6 +740,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-10 | Codex (hazırlayan) | G003 | IN_PROGRESS → REVIEW | main | 3 Django check, 9 pytest, Ruff, ayrı SQLite ve 3 canlı HTTP 200 doğrulandı. | G003 incelemesi bekleniyor. G004 başlamadı. |
 | 2026-12-10 | Kullanıcı (inceleme), Codex (kayıt) | G002 | REVIEW → DONE | main / c8cdcee | Kullanıcı incelemesi onaylandı. | G003 uygun. |
 | 2026-12-10 | Codex (hazırlayan) | G002 | IN_PROGRESS → REVIEW | main | Temiz Windows kurulumu, 2 pytest testi, Ruff ve Django sistem kontrolü başarılı. | G002 incelemesi bekleniyor. G003 başlamadı. |
 | 2026-12-10 | Kullanıcı (inceleme), Codex (kayıt) | G001 | REVIEW → DONE | main | Tam PDF incelemesi, geçici yerel klon ve depo bağımsızlığı doğrulandı. Ayrıntılar PROGRESS.md dosyasında. | G002 sıradaki uygun görev, başlamadı. |
