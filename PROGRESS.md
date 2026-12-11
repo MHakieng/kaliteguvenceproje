@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G002 — Django bağımlılıkları, kalite araçları ve pytest altyapısı.
-- Devam eden: Yok.
-- İnceleme bekleyen: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
+- Son onaylanan görev: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
+- Devam eden: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
+- İnceleme bekleyen: Yok.
 - Engel: Yok.
-- Sıradaki uygun görev: G003 onayından sonra G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
+- Sıradaki uygun görev: G004 yürütülüyor.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -52,3 +52,7 @@ Kullanıcı `c8cdcee335ebb58b9680a431b928253e59d303f3` teslimini onayladı. G002
 - Canlı HTTP: Üç `manage.py runserver 127.0.0.1:<port> --noreload` süreci aynı anda çalıştırıldı. httpx GET sonuçları: 8000 → 200 `{"status":"ok","service":"platform"}`; 8001 → 200 `{"status":"ok","service":"sut_reference"}`; 8002 → 200 `{"status":"ok","service":"sut_secondary"}`. Doğrulama sonunda süreçler kapatıldı.
 - Veritabanı ve bağımlılık denetimi: `manage.py shell -c` üzerinden etkin ayarlar doğrulandı. `manage.py migrate --noinput --verbosity 0` ile `platform/platform.sqlite3` (18), `sut_reference/primary.sqlite3` (14), `sut_secondary/secondary.sqlite3` (14) Django yerleşik migration kaydı ayrı dosyalara uygulandı. Proje kaynaklarında AST import taraması karşılıklı proje veya ORM modeli importu bulmadı. Proje migration’ı eklenmedi.
 - Devir: G003 incelemede. G004 `TODO` ve G003 onayına kadar bekliyor.
+
+### G003 inceleme onayı · 2026-12-11
+
+Kullanıcı `0a5f8fa510ec2ad8a67778fc42a373c9ac453360` teslimini onayladı. G003 `REVIEW → DONE` durumuna geçirildi. G004 bağımlılığı karşılandı.
