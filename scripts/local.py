@@ -20,6 +20,7 @@ SERVICES = {
     "sut_secondary": "SUT_SECONDARY_PORT",
 }
 ENV_FILE = ROOT / ".env"
+REFERENCE_DATABASES = ("default", "cache_db", "search_db")
 VENV_PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
@@ -80,6 +81,17 @@ def manage_command(*args):
     return [VENV_PYTHON, "manage.py", *args, "--settings=config.settings.local"]
 
 
+def migrate_databases(service, env, action, *args):
+    aliases = REFERENCE_DATABASES if service == "sut_reference" else ("default",)
+    for alias in aliases:
+        run(
+            manage_command("migrate", "--database", alias, *args),
+            f"{service}/{alias} {action}",
+            cwd=ROOT / service,
+            env=env,
+        )
+
+
 def setup():
     if not ENV_FILE.exists():
         template = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -103,7 +115,7 @@ def setup():
     for service in SERVICES:
         print(f"{service} — Django kontrolü ve migration", flush=True)
         run(manage_command("check"), f"{service} check", cwd=ROOT / service, env=env)
-        run(manage_command("migrate", "--noinput"), f"{service} migrate", cwd=ROOT / service, env=env)
+        migrate_databases(service, env, "migrate", "--noinput")
     print("Yerel kurulum tamamlandı.")
 
 
@@ -193,11 +205,8 @@ def start(env, ports):
     require_venv()
     check_ports(ports)
     for service in SERVICES:
-        run(
-            manage_command("migrate", "--check"),
-            f"{service} migration kontrolü. Önce scripts/local.py setup komutunu çalıştırın",
-            cwd=ROOT / service,
-            env=env,
+        migrate_databases(
+            service, env, "migration kontrolü. Önce scripts/local.py setup komutunu çalıştırın", "--check"
         )
 
     processes = {}

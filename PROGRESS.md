@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
+- Son onaylanan görev: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli.
 - Devam eden: Yok.
-- İnceleme bekleyen: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli.
+- İnceleme bekleyen: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri.
 - Engel: Yok.
-- Sıradaki uygun görev: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri (TODO).
+- Sıradaki uygun görev: G006 onayından sonra G007.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -80,3 +80,18 @@ Kullanıcı `db6cb103b3c2a3f166d4ea81fe0298a222f7452d` teslimini onayladı. G004
 - HTTP ve zaman: httpx yalnız izinli IPv4 loopback HTTP adreslerine bağlanır. localhost bağlantıdan önce 127.0.0.1 olarak sabitlenir. Portlar yerel başlatıcının .env üzerinden aktardığı süreç ayarlarından gelir ve varsayılanlar 8000–8002’dir. Redirect ve ortam proxy’si kapalıdır. Kullanıcı bilgisi, yanıltıcı URL ve özel Host başlığı reddedilir. Ham URL, başlık ve transport istisnası loglanmaz. Varsayılan timeout 5 saniye ve httpx ağ aşamaları başına uygulanır. UTC ve monotonic nanosaniye ayrı kullanılır.
 - Doğrulama: Kök `pytest -q` 2, ayrı proje çağrıları platform 39, referans SUT 2, ikinci SUT 2. Toplam 45 geçti ve önceki 9 test korundu. `manage.py check` üç projede hatasız. `ruff check .` ve `git diff --check` başarılı. İlk Ruff çalışmasındaki import sırası ve iç içe bağlam uyarıları düzeltildi.
 - Sınırlar ve devir: Gerçek loopback ve MockTransport testleri çalıştırıldı. Adaptör, oracle, migration ve yeni paket eklenmedi. G005 incelemede. G006 TODO ve bu oturumda başlatılmadı.
+
+### G005 inceleme onayı · 2026-12-11
+
+Kullanıcı `c1029074771f0d50e42432705227d1a4dd71c5c7` teslimini onayladı. G005 `REVIEW → DONE` durumuna geçirildi.
+
+## G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri
+
+- Tarih: 2026-12-11. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Modeller: `sut_reference/apps/projections/` içinde CacheProfile ve SearchProfile oluşturuldu. Her model UUID `entity_id` (birincil anahtar), `display_name`, `entity_version`, ACTIVE/DELETED `state` ve `updated_at` taşır. Silinmiş projeksiyonun sürümü aynı kayıtta tutulabilir.
+- Ayarlar ve router: `config/settings/{base,test}.py` ve `config/db_router.py` üç alias tanımlar. `default` → primary.sqlite3 (Django auth/contenttypes ve ilerideki primary modeller), `cache_db` → cache.sqlite3 (CacheProfile), `search_db` → search.sqlite3 (SearchProfile). Router okuma, yazma ve migration işlemlerini modele göre ayırır ve veritabanları arası ilişkiyi reddeder. Pytest üç ayrı bellek içi SQLite bağlantısı kullanır.
+- Migration ve yerel akış: `projections/migrations/0001_initial.py` iki modeli oluşturur. `scripts/local.py setup` ve `start` ön kontrolü referans SUT’nin üç alias’ını kapsar. README, TASKS ve PROGRESS güncellendi. Bağımlılıklar ve diğer iki projenin DB ayarları korundu.
+- Kanıt: Windows’ta `scripts/local.py setup`, her alias için `migrate --database <alias> --check` ve üç projede `manage.py check` ile `makemigrations --check --dry-run` geçti. Doğrudan SQLite tablo sorgusu, primary dosyasında auth/contenttypes, cache dosyasında yalnız projections_cacheprofile, search dosyasında yalnız projections_searchprofile uygulama tablolarını gösterdi. Her dosyada Django migration kaydı ve SQLite sistem tablosu bulunur. Üç dosya Git tarafından dışlanıyor.
+- Testler: Kök `pytest -q` 2, platform 39, referans SUT 5, ikinci SUT 2. Toplam 48 geçti. Yeni testler gerçek ORM oluşturma, okuma, güncelleme, tombstone sürüm bağımsızlığı, test DB izolasyonu ve fiziksel tablo dağılımını doğruladı. `ruff check .` ve `git diff --check` geçti. Yerel `start` ile üç servis eşzamanlı çalıştı ve `smoke` 8000–8002’de üç HTTP 200 aldı.
+- Giderilen sorunlar: Django’nun ürettiği migration sınıfı listeleri ve router sınıfı sözlüğü Ruff RUF012 uyarısı verdi. Migration koleksiyonları tuple, router eşlemesi modül sabiti yapıldı ve kontroller tekrar geçti. PowerShell üzerinden smoke doğrulamasındaki ilk komut satırı alıntılama hatası düzeltilip yeniden çalıştırıldı.
+- Devir: G006 incelemede. G007 TODO ve başlatılmadı. Primary model işlemleri `default` üzerinde kalır. Projeksiyonlar bağımsız SQLite işlem sınırlarına sahiptir.

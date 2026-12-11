@@ -36,7 +36,7 @@ python scripts/local.py setup
 | Servis | Varsayılan health adresi | Yerel SQLite dosyası |
 | --- | --- | --- |
 | Platform | http://127.0.0.1:8000/health/ | `platform/platform.sqlite3` |
-| Referans SUT | http://127.0.0.1:8001/health/ | `sut_reference/primary.sqlite3` |
+| Referans SUT | http://127.0.0.1:8001/health/ | `sut_reference/primary.sqlite3`, `sut_reference/cache.sqlite3`, `sut_reference/search.sqlite3` |
 | İkinci SUT | http://127.0.0.1:8002/health/ | `sut_secondary/secondary.sqlite3` |
 
 `setup`, eksik `.env` dosyasını `.env.example` üzerinden oluşturur. Değerleri tırnaksız `ANAHTAR=DEĞER` biçiminde yazın. Süreç ortamındaki değişkenler dosyadakilere göre önceliklidir. Port çakışmasında portu kullanan uygulamayı kendiniz kapatın veya `.env` içinde ilgili portu değiştirip tekrar başlatın. Yeni migration’lar geldiğinde `setup` komutunu yeniden çalıştırın.

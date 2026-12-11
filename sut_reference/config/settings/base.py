@@ -6,6 +6,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "rest_framework",
+    "apps.projections.apps.ProjectionsConfig",
 ]
 
 MIDDLEWARE = [
@@ -22,7 +23,16 @@ DATABASES = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "primary.sqlite3",
     },
+    "cache_db": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "cache.sqlite3",
+    },
+    "search_db": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "search.sqlite3",
+    },
 }
+DATABASE_ROUTERS = ["config.db_router.ReferenceDatabaseRouter"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
