@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G003 — Üç bağımsız Django+DRF projesinin iskeleti.
+- Son onaylanan görev: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
 - Devam eden: Yok.
-- İnceleme bekleyen: G004 — Yerel kurulum, servis başlatma ve geliştirici kılavuzu.
+- İnceleme bekleyen: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli.
 - Engel: Yok.
-- Sıradaki uygun görev: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli (TODO).
+- Sıradaki uygun görev: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri (TODO).
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -67,3 +67,16 @@ Kullanıcı `0a5f8fa510ec2ad8a67778fc42a373c9ac453360` teslimini onayladı. G003
 - Giderilen hatalar: Sandbox PyPI erişimini WinError 10013 ile engelledi. Onaylı kurulumla paketler kuruldu. İlk durdurma denemesinde Windows venv başlatıcısının altındaki Django açık kaldı. Gerçek yorumlayıcı doğrudan, venv ayarları korunarak başlatıldı. Ana ortamda ve temiz kopyada durdurma doğrulaması geçti.
 - Regresyon: Kök pytest 2/2, platform 3/3, referans 2/2, ikinci SUT 2/2. `ruff check .`, `git diff --check` ve `git check-ignore -v` başarılı. `.env`, venv, SQLite ve geçici doğrulama çıktıları Git dışında. `.env.example` izleniyor.
 - Devir: G004 incelemede. G005 `TODO` ve bu oturumda başlatılmadı. Worker yönetim komutu hazır olduğunda aynı başlatma akışına eklenecek.
+
+### G004 inceleme onayı · 2026-12-11
+
+Kullanıcı `db6cb103b3c2a3f166d4ea81fe0298a222f7452d` teslimini onayladı. G004 `REVIEW → DONE` durumuna geçirildi.
+
+## G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli
+
+- Tarih: 2026-12-11. Rol: Motor. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `platform/common/schemas/`, `common/errors.py`, `common/clocks/`, `common/http/`, `common/security/{targets,redaction}.py` ve `platform/tests/unit/test_common.py` eklendi. TASKS.md ve PROGRESS.md güncellendi.
+- Sözleşmeler: EntityRef sentetik varlığı ve isteğe bağlı sürümü taşır. NormalizedObservation varlık durumu ile gözlem erişilebilirliğini ayrı tutar ve UTC zaman damgasıyla JSON yüküne dönüşür. UNAVAILABLE durumu UNKNOWN ile temsil edilir. EventTraceRecord olay, teslim, koşu, varlık ve korelasyon kimliklerini ayrı tutar. RuleVerdict kural kararını, neden kodunu ve kanıt referanslarını taşır. Ortak hata kodları taşıma ve gözlem sorunlarını ürün kararından ayrı tutar.
+- HTTP ve zaman: httpx yalnız izinli IPv4 loopback HTTP adreslerine bağlanır. localhost bağlantıdan önce 127.0.0.1 olarak sabitlenir. Portlar yerel başlatıcının .env üzerinden aktardığı süreç ayarlarından gelir ve varsayılanlar 8000–8002’dir. Redirect ve ortam proxy’si kapalıdır. Kullanıcı bilgisi, yanıltıcı URL ve özel Host başlığı reddedilir. Ham URL, başlık ve transport istisnası loglanmaz. Varsayılan timeout 5 saniye ve httpx ağ aşamaları başına uygulanır. UTC ve monotonic nanosaniye ayrı kullanılır.
+- Doğrulama: Kök `pytest -q` 2, ayrı proje çağrıları platform 39, referans SUT 2, ikinci SUT 2. Toplam 45 geçti ve önceki 9 test korundu. `manage.py check` üç projede hatasız. `ruff check .` ve `git diff --check` başarılı. İlk Ruff çalışmasındaki import sırası ve iç içe bağlam uyarıları düzeltildi.
+- Sınırlar ve devir: Gerçek loopback ve MockTransport testleri çalıştırıldı. Adaptör, oracle, migration ve yeni paket eklenmedi. G005 incelemede. G006 TODO ve bu oturumda başlatılmadı.

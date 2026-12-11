@@ -86,8 +86,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G001](#g001) | Repo, kaynak belgeler ve ekip çalışma kuralları | P0 | — | Ortak | `DONE` | main |
 | [G002](#g002) | Django bağımlılıkları, kalite araçları ve pytest altyapısı | P0 | G001 | Platform | `DONE` | main / c8cdcee |
 | [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `DONE` | main / 0a5f8fa |
-| [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `REVIEW` | main |
-| [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `TODO` | — |
+| [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `DONE` | main / db6cb10 |
+| [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `REVIEW` | main |
 | [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `TODO` | — |
 | [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `TODO` | — |
 | [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | Codex (hazırlayan) | G005 | IN_PROGRESS → REVIEW | main | 45 pytest, 3 Django check ve Ruff başarılı. | G005 incelemede. G006 başlamadı. |
+| 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G004 | REVIEW → DONE | main / db6cb10 | Kullanıcı incelemesi onaylandı. | G005 yürütülüyor. |
 | 2026-12-11 | Codex (hazırlayan) | G004 | IN_PROGRESS → REVIEW | main | Temiz Windows kurulum, üç canlı HTTP 200, güvenli durdurma, 9 pytest ve Ruff başarılı. | G004 incelemesi bekleniyor. G005 başlamadı. |
 | 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G003 | REVIEW → DONE | main / 0a5f8fa | Kullanıcı incelemesi onaylandı. | G004 uygun. |
 | 2026-12-10 | Codex (hazırlayan) | G003 | IN_PROGRESS → REVIEW | main | 3 Django check, 9 pytest, Ruff, ayrı SQLite ve 3 canlı HTTP 200 doğrulandı. | G003 incelemesi bekleniyor. G004 başlamadı. |
