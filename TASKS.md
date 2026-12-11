@@ -88,8 +88,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G003](#g003) | Üç bağımsız Django+DRF projesinin iskeleti | P0 | G002 | Platform | `DONE` | main / 0a5f8fa |
 | [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `DONE` | main / db6cb10 |
 | [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `DONE` | main / c102907 |
-| [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `REVIEW` | main |
-| [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `TODO` | — |
+| [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `DONE` | main / 423ecc2 |
+| [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `REVIEW` | main |
 | [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `TODO` | — |
 | [G009](#g009) | Referans SUT profile CRUD REST ve HTTP sözleşmesi | P0 | G007, G008 | SUT | `TODO` | — |
 | [G010](#g010) | Sağlıklı cache/search consumer ve sürüm koruması | P0 | G006, G008 | SUT | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | Codex (hazırlayan) | G007 | IN_PROGRESS → REVIEW | main | 64 pytest, primary tablo dağılımı ve 12 eşzamanlı SQLite güncellemesi doğrulandı. | G007 incelemede. G008 başlamadı. |
+| 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G006 | REVIEW → DONE | main / 423ecc2 | Kullanıcı incelemesi onaylandı. | G007 yürütülüyor. |
 | 2026-12-11 | Codex (hazırlayan) | G006 | IN_PROGRESS → REVIEW | main | 3 SQLite alias, fiziksel tablolar, 48 pytest ve 3 canlı HTTP 200 doğrulandı. | G006 incelemede. G007 başlamadı. |
 | 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G005 | REVIEW → DONE | main / c102907 | Kullanıcı incelemesi onaylandı. | G006 yürütülüyor. |
 | 2026-12-11 | Codex (hazırlayan) | G005 | IN_PROGRESS → REVIEW | main | 45 pytest, 3 Django check ve Ruff başarılı. | G005 incelemede. G006 başlamadı. |

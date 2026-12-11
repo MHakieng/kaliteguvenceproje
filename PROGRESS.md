@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G005 — Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli.
+- Son onaylanan görev: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri.
+- İnceleme bekleyen: G007 — Kullanıcı profil alan modeli, sürüm ve tombstone.
 - Engel: Yok.
-- Sıradaki uygun görev: G006 onayından sonra G007.
+- Sıradaki uygun görev: G007 onayından sonra G008.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -95,3 +95,17 @@ Kullanıcı `c1029074771f0d50e42432705227d1a4dd71c5c7` teslimini onayladı. G005
 - Testler: Kök `pytest -q` 2, platform 39, referans SUT 5, ikinci SUT 2. Toplam 48 geçti. Yeni testler gerçek ORM oluşturma, okuma, güncelleme, tombstone sürüm bağımsızlığı, test DB izolasyonu ve fiziksel tablo dağılımını doğruladı. `ruff check .` ve `git diff --check` geçti. Yerel `start` ile üç servis eşzamanlı çalıştı ve `smoke` 8000–8002’de üç HTTP 200 aldı.
 - Giderilen sorunlar: Django’nun ürettiği migration sınıfı listeleri ve router sınıfı sözlüğü Ruff RUF012 uyarısı verdi. Migration koleksiyonları tuple, router eşlemesi modül sabiti yapıldı ve kontroller tekrar geçti. PowerShell üzerinden smoke doğrulamasındaki ilk komut satırı alıntılama hatası düzeltilip yeniden çalıştırıldı.
 - Devir: G006 incelemede. G007 TODO ve başlatılmadı. Primary model işlemleri `default` üzerinde kalır. Projeksiyonlar bağımsız SQLite işlem sınırlarına sahiptir.
+
+### G006 inceleme onayı · 2026-12-11
+
+Kullanıcı `423ecc2bebab7829d8b5ce19af9be63b425c29e2` teslimini onayladı. G006 `REVIEW → DONE` durumuna geçirildi.
+
+## G007 — Kullanıcı profil alan modeli, sürüm ve tombstone
+
+- Tarih: 2026-12-11. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/accounts/` uygulaması, `models.py`, `services/profile_service.py`, `migrations/0001_initial.py` ve `tests/test_profile_service.py` eklendi. Referans SUT ayarlarına app kaydı eklendi. README’de proje pytest kapsamı, TASKS ve PROGRESS dosyalarında durum ve devir güncellendi.
+- Model: ProfileRecord `id` (UUID), `display_name`, `email_fake`, `entity_version`, `lifecycle_state`, `created_at`, `updated_at` ve `deleted_at` alanlarını taşır. Varsayılan router kuralıyla yalnız `default` kullanılır.
+- Servisler: `create_profile` geçerli metin ve e-posta ile ACTIVE/v1 oluşturur ve UUID çakışmasında doğrulama hatası verir. `update_profile` yalnız ad ve sentetik e-postayı değiştirir. ACTIVE koşulu ve `F()` sürüm artışı aynı SQL UPDATE ifadesindedir. `delete_profile` ilk silmede DELETED, artan sürüm ve silme zamanı yazar. Tekrar silme aynı tombstone’u sürüm ve tarihleri değiştirmeden döndürür. `get_active_profile` tombstone’u gizler. Silinmiş kayıt güncellemesi doğrulama hatası, eksik kayıt işlemleri `DoesNotExist` döndürür.
+- Testler: Kök `pytest -q` 2, proje pytest komutları platform 39, referans SUT 21, ikinci SUT 2. Toplam 64 geçti, önceki 48 test korundu. Yeni 16 test gerçek ORM ile yaşam döngüsü, UUID çakışması, yanlış girdi, rollback, tombstone ve DB izolasyonunu sınadı. Ayrı geçici SQLite dosyası ve iki bağlantı üzerinden yapılan 12 eşzamanlı güncelleme sürümleri 2–13 aralığında tam bir kez üretti ve iki alanın son değerlerini korudu.
+- Migration ve kalite: `makemigrations accounts` initial migration’ı üretti. `scripts/local.py setup` ve referans SUT üç alias için `migrate --database <alias> --check` başarılı. Doğrudan SQLite tablo sorgusunda accounts_profilerecord yalnız primary.sqlite3 içinde bulundu. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti. İlk Ruff import sırası uyarıları düzeltildi.
+- Devir: G007 incelemede. G008 TODO. G008 olay yazımını primary değişikliğiyle aynı `transaction.atomic(using="default")` içinde tutmalı, tekrarlanan silmenin değişiklik üretmediğini korumalı ve SQLite’ta okuma öncesi satır kilidi varsaymamalı. Bu görevde outbox, CRUD API veya projection yazımı eklenmedi.

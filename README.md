@@ -51,7 +51,7 @@ Kök pytest çağrısı G002 araç zincirini doğrular. Üç Django projesinin p
 $python = '.\.venv\Scripts\python.exe'
 & $python -m pytest -q
 foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
-    & $python -m pytest -q -o "pythonpath=$project" --ds=config.settings.test "$project/tests"
+    & $python -m pytest -q -o "pythonpath=$project" --ds=config.settings.test "$project"
     if ($LASTEXITCODE -ne 0) { break }
 }
 .\.venv\Scripts\ruff.exe check .
