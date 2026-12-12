@@ -2,11 +2,13 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G007 — Kullanıcı profil alan modeli, sürüm ve tombstone.
+- Son onaylanan görev: G008 — Transactional outbox ve consumer delivery modelleri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G008 — Transactional outbox ve consumer delivery modelleri.
+- İnceleme bekleyen: G009 — Referans SUT profile CRUD REST ve HTTP sözleşmesi.
 - Engel: Yok.
-- Sıradaki uygun görev: G008 onayından sonra G009.
+- Sıradaki uygun görev: G010 (TODO).
+
+Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -124,3 +126,17 @@ Kullanıcı `8c2e59bb229fd7ef19ce5787827dd1a9b4e03fd2` teslimini onayladı. G007
 - Testler: Kök `pytest -q` 2, platform 39, referans SUT 31, ikinci SUT 2. Toplam 74 geçti ve önceki 64 korundu. İzole ORM testlerinde ACTIVE v1 → ACTIVE v2 → DELETED v3 üç olay ve altı teslim üretti. Altı kontrollü hata testi create, update ve delete için olay yazımı ile kısmi teslim yazımının tüm transaction’ı geri aldığını doğruladı. Geçici dosya SQLite’ta iki bağlantıyla 12 eşzamanlı update, 2–13 profil sürümleri ile olay snapshot’larını birebir eşleştirdi.
 - Migration ve kalite: `makemigrations outbox`, `scripts/local.py setup` ve üç referans alias için `migrate --database <alias> --check` başarılı. İzole DB introspection iki tablonun yalnız default üzerinde olduğunu doğruladı. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti. Windows sandbox’ında mevcut pytest temp dizini erişilemediği için eşzamanlılık testi kendi geçici SQLite dizinini proje altındaki izlenmeyen tmp içinde oluşturup kaldırıyor.
 - Devir: G008 REVIEW, G009 TODO. G009 servisleri kullanabilir ve koşu/korelasyon kimliğini aktarabilir. Ağ çağrıları primary transaction dışında kalmalı. Consumer ve dispatcher ileride snapshot ile event/delivery kimliklerini kullanacak.
+
+### G008 inceleme onayı · 2026-12-12
+
+Kullanıcı `487d52b2ad91436a8c80b2fc566e73bc93d05795` teslimini onayladı. G008 `REVIEW → DONE` durumuna geçirildi.
+
+## G009 — Referans SUT profile CRUD REST ve HTTP sözleşmesi
+
+- Tarih: 2026-12-12. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/accounts/{serializers,views,urls}.py` ve `tests/test_profile_api.py` eklendi. `sut_reference/config/urls.py`, TASKS ve PROGRESS güncellendi. Model ve migration değişikliği yok.
+- Sözleşme: `POST /api/v1/profiles/` ilk oluşturmada 201. `GET, PATCH, DELETE /api/v1/profiles/<uuid>/` başarıda 200. DELETE yanıtında `scope=primary_and_outbox`, durum ve sürüm var. Silinmiş profil GET isteğinde 404, PATCH isteğinde 409. Tekrar DELETE aynı tombstone sürümünü döndürür. DRF doğrulama ve işlem hataları JSON hata kodu taşır.
+- Sahiplik ve başlıklar: `X-Run-ID` UUID zorunludur. Detay işlemleri ilk oluşturma olayındaki run ID ile eşleştirilir. Başka koşuya ait UUID için 404 döner. Bu başlık yerel sentetik veri kapsamını işaretler, kullanıcı kimlik doğrulaması sağlamaz. İsteğe bağlı `X-Correlation-ID` outbox’a aktarılır ve başarılı yanıtta bulunur. POST için isteğe bağlı UUID `Idempotency-Key` koşu başına kapsamlanır. Aynı istek ilk v1 snapshot’ını 200 ile tekrar döndürür. Farklı payload 409 alır. PATCH tekrar güvenliği için idempotency desteği yoktur.
+- Örnek: `POST /api/v1/profiles/` + `X-Run-ID: <uuid>` + `{"display_name":"Ada","email_fake":"ada@example.test"}` → 201, ACTIVE/v1. Güncelleme sonrası DELETE → 200, `{"id":"<uuid>","entity_version":3,"lifecycle_state":"DELETED","scope":"primary_and_outbox"}`.
+- Testler: Kök `pytest -q` 2, platform 39, referans SUT 40, ikinci SUT 2. Toplam 83 geçti. Yeni 9 APIClient testi CRUD, üç olay/altı teslim, idempotency, koşu sahipliği ve geçersiz JSON/payload davranışını doğruladı. İlk denemede DRF’nin alan dışı serializer hata biçimi 3 testi bozdu. Hata verisi sözlük biçimine düzeltildi ve tam suite geçti. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
+- Devir: G009 REVIEW. G010 TODO ve başlamadı. Cache/search görünümü ve test-control uçları sonraki görevlere aittir.
