@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G012 — LOCAL_TEST_MODE korumaları ve yetenek bildirimi.
+- Son onaylanan görev: G013 — Run-scoped fixture reset, durum ve event trace gözlemi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G013 — Run-scoped fixture reset, durum ve event trace gözlemi.
+- İnceleme bekleyen: G014 — Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası.
 - Engel: Yok.
-- Sıradaki uygun görev: G014, G013 onayından sonra (TODO).
+- Sıradaki uygun görev: G015, G014 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -193,3 +193,16 @@ Kullanıcı `5a235e85a3e81c46069d439677f3cd30e5c96ed5` teslimini onayladı. G012
 - G012 izinleri tüm uçlarda geçerlidir. Capabilities listesine RESET, COMPONENT_OBSERVATION ve EVENT_TRACE eklendi. HOLD/RELEASE veya hata enjeksiyonu eklenmedi.
 - Testler: Kök pytest 2, platform 39, referans SUT 66, ikinci SUT 2. Toplam 109 geçti. Beş yeni API testi iki koşu izolasyonunu, tekrar reset ve kısmi arıza toparlamasını, bileşen sürümlerini, erişim ve korelasyon filtresini doğruladı. İlk olay sıralama hatası varlık/sürüm sırasıyla düzeltildi. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü geçti.
 - Devir: G013 REVIEW. G014 TODO ve başlatılmadı.
+
+### G013 inceleme onayı · 2026-12-12
+
+Kullanıcı `e34b7a5138a70e0aa14e0f3ad36a7aa659f5311f` teslimini onayladı. G013 `REVIEW → DONE` durumuna geçirildi.
+
+## G014 — Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası
+
+- Tarih: 2026-12-12. Rol: SUT. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/testcontrol/services/deliveries.py` eklendi. Test-control view, URL, API testleri, TASKS ve PROGRESS güncellendi. Model, migration, dispatcher ve consumer kodu değişmedi.
+- Sözleşme: `POST /test-control/v1/deliveries/<uuid>/hold/` PENDING → HELD, `POST /test-control/v1/deliveries/<uuid>/release/` HELD → PENDING. İki uç da JSON `run_id` ve mevcut yerel test token’ını ister. Koşuya ait olmayan teslim 404, geçersiz geçiş 409 döndürür. ACK run_id, event_id, delivery_id, correlation_id, consumer ve durumu içerir. Capabilities EVENT_HOLD ve EVENT_RELEASE bildirir.
+- Seçici akış: RELEASE teslimi dispatcher için uygun kılar. Profil API’si ve test-control uçları üzerinden oluşturulan gerçek kayıtlarla Search Update v2 tutuldu, Delete v3 işlendi, Update v2 serbest bırakıldı ve dispatcher tarafından teslim edildi. Search DELETED/v3 ve aynı updated_at değerini korudu. Run event trace, ACK ile aynı olay ve teslim kimliklerini gösterdi.
+- Testler: Hedefli test-control 18/18. Kök pytest 2, platform 39, referans SUT 68, ikinci SUT 2. Toplam 111 geçti. İki yeni test gerçek ORM akışını, izinsiz ve koşu dışı erişimi, geçersiz ve yinelenen geçişleri kapsadı. İlk Ruff çalışmasında eksik test enum importu düzeltildi. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı.
+- Devir: G014 REVIEW, G015 TODO ve başlatılmadı. Sağlıklı consumer geç gelen eski olayı başarıyla tüketilmiş bir no-op olarak bırakır.

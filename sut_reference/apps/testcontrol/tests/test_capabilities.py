@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from apps.accounts.models import ProfileRecord
 from apps.accounts.services.profile_service import create_profile, delete_profile
-from apps.outbox.models import Consumer, EventDelivery, OutboxEvent
+from apps.outbox.models import Consumer, DeliveryState, EventDelivery, OutboxEvent
 from apps.outbox.services.dispatcher import dispatch_pending
 from apps.projections.models import CacheProfile, SearchProfile
 from config import urls
@@ -88,7 +88,7 @@ def test_authorized_capabilities_discloses_only_supported_operations(configure_c
         connection = _LOCAL | {"HTTP_HOST": f"localhost:{port}", "SERVER_PORT": port}
         response = client.get(PATH, **connection)
         assert response.status_code == 200
-        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE"]}
+        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE", "EVENT_HOLD", "EVENT_RELEASE"]}
         assert _TOKEN.encode() not in response.content
         assert client.post(PATH, **connection).status_code == 405
         assert client.post("/test-control/v1/reset/", **connection).status_code == 400
@@ -219,3 +219,93 @@ def test_partial_reset_keeps_ownership_for_retry(configure_control, monkeypatch)
         retry = client.post(f"{_CONTROL}reset/", {"run_id": str(run_id)}, format="json", **_LOCAL)
         assert retry.status_code == 200 and retry.json()["removed"]["search"] == 1
         assert not OutboxEvent.objects.filter(run_id=run_id).exists()
+
+
+
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+def test_hold_delete_release_keeps_the_search_tombstone(configure_control):
+    run_id = str(uuid4())
+    body = {"run_id": run_id}
+    profile_headers = _LOCAL | {"HTTP_X_RUN_ID": run_id}
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        root = "/api/v1/profiles/"
+        created = client.post(
+            root, {"display_name": "Before", "email_fake": "before@example.test"}, format="json", **profile_headers
+        )
+        assert created.status_code == 201
+        entity_id = created.json()["id"]
+        detail = f"{root}{entity_id}/"
+        assert len(dispatch_pending()) == 2
+        assert SearchProfile.objects.get(pk=entity_id).entity_version == 1
+
+        updated = client.patch(detail, {"display_name": "After"}, format="json", **profile_headers)
+        assert updated.status_code == 200 and updated.json()["entity_version"] == 2
+        delivery = EventDelivery.objects.get(event__entity_id=entity_id, event__entity_version=2, consumer=Consumer.SEARCH)
+        actions = f"{_CONTROL}deliveries/{delivery.pk}/"
+        held = client.post(f"{actions}hold/", body, format="json", **_LOCAL)
+        assert held.status_code == 200
+        assert held.json() == {
+            "action": "HOLD", "run_id": run_id, "event_id": str(delivery.event_id),
+            "delivery_id": str(delivery.pk), "correlation_id": updated["X-Correlation-ID"],
+            "consumer": "search", "state": "HELD",
+        }
+
+        deleted = client.delete(detail, **profile_headers)
+        assert deleted.status_code == 200 and deleted.json()["entity_version"] == 3
+        passed = dispatch_pending()
+        assert len(passed) == 3
+        assert [(item.event.entity_version, item.consumer) for item in passed if item.consumer == Consumer.SEARCH] == [
+            (3, Consumer.SEARCH)
+        ]
+        state_path = f"{_CONTROL}state/{entity_id}/"
+        search = client.get(state_path, **_LOCAL).json()["components"]["search"]
+        assert search == {"availability": "AVAILABLE", "state": "DELETED", "entity_version": 3}
+        before = SearchProfile.objects.get(pk=entity_id)
+        delivery.refresh_from_db()
+        assert (delivery.state, delivery.attempt_count) == (DeliveryState.HELD, 0)
+
+        released = client.post(f"{actions}release/", body, format="json", **_LOCAL)
+        assert released.status_code == 200
+        assert released.json() == held.json() | {"action": "RELEASE", "state": "PENDING"}
+        assert [item.pk for item in dispatch_pending(delivery_ids=[delivery.pk])] == [delivery.pk]
+        assert client.get(state_path, **_LOCAL).json()["components"]["search"] == search
+
+        events = client.get(f"{_CONTROL}events/", body, **_LOCAL).json()["events"]
+        trace = next(event for event in events if event["event_id"] == str(delivery.event_id))
+        traced = next(item for item in trace["deliveries"] if item["delivery_id"] == str(delivery.pk))
+        assert trace["run_id"] == run_id and traced["state"] == "DELIVERED" and traced["attempt_count"] == 1
+        assert trace["entity_version"] == 2
+        assert SearchProfile.objects.get(pk=entity_id).updated_at == before.updated_at
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+def test_hold_release_reject_wrong_scope_permissions_and_invalid_states(configure_control):
+    run_id = uuid4()
+    profile = create_profile(display_name="Test", email_fake="fixture@example.test", run_id=run_id)
+    delivery = EventDelivery.objects.get(event__entity_id=profile.pk, consumer=Consumer.SEARCH)
+    actions = f"{_CONTROL}deliveries/{delivery.pk}/"
+    body = {"run_id": str(run_id)}
+    with configure_control(LOCAL_TEST_MODE=False):
+        refresh_urls()
+        assert APIClient(HTTP_X_TEST_TOKEN=_TOKEN).post(f"{actions}hold/", body, format="json", **_LOCAL).status_code == 404
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+
+        def action(name, scope):
+            return client.post(f"{actions}{name}/", scope, format="json", **_LOCAL)
+
+        for name in ("hold", "release"):
+            assert APIClient().post(f"{actions}{name}/", body, format="json", **_LOCAL).status_code == 403
+            assert action(name, {"run_id": str(uuid4())}).status_code == 404
+        assert action("hold", {}).status_code == 400
+        assert action("release", body).status_code == 409
+        assert action("hold", body).status_code == 200
+        assert action("hold", body).status_code == 409
+        assert action("release", body).status_code == 200
+        assert dispatch_pending(delivery_ids=[delivery.pk])[0].state == DeliveryState.DELIVERED
+        assert action("hold", body).status_code == 409
