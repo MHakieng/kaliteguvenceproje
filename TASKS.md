@@ -89,8 +89,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G004](#g004) | Yerel kurulum, servis başlatma ve geliştirici kılavuzu | P0 | G003 | Platform | `DONE` | main / db6cb10 |
 | [G005](#g005) | Normalize veri sözleşmesi, hata tipleri ve HTTP güvenlik temeli | P0 | G003 | Motor | `DONE` | main / c102907 |
 | [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `DONE` | main / 423ecc2 |
-| [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `REVIEW` | main |
-| [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `TODO` | — |
+| [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `DONE` | main / 8c2e59b |
+| [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `REVIEW` | main |
 | [G009](#g009) | Referans SUT profile CRUD REST ve HTTP sözleşmesi | P0 | G007, G008 | SUT | `TODO` | — |
 | [G010](#g010) | Sağlıklı cache/search consumer ve sürüm koruması | P0 | G006, G008 | SUT | `TODO` | — |
 | [G011](#g011) | Seçici event dispatcher ve delivery durum makinesi | P0 | G008, G010 | SUT | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | Codex (hazırlayan) | G008 | IN_PROGRESS → REVIEW | main | 74 pytest, atomik rollback ve eşzamanlı profil/olay sürümleri doğrulandı. | G008 incelemede. G009 başlamadı. |
+| 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G007 | REVIEW → DONE | main / 8c2e59b | Kullanıcı incelemesi onaylandı. | G008 yürütülüyor. |
 | 2026-12-11 | Codex (hazırlayan) | G007 | IN_PROGRESS → REVIEW | main | 64 pytest, primary tablo dağılımı ve 12 eşzamanlı SQLite güncellemesi doğrulandı. | G007 incelemede. G008 başlamadı. |
 | 2026-12-11 | Kullanıcı (inceleme), Codex (kayıt) | G006 | REVIEW → DONE | main / 423ecc2 | Kullanıcı incelemesi onaylandı. | G007 yürütülüyor. |
 | 2026-12-11 | Codex (hazırlayan) | G006 | IN_PROGRESS → REVIEW | main | 3 SQLite alias, fiziksel tablolar, 48 pytest ve 3 canlı HTTP 200 doğrulandı. | G006 incelemede. G007 başlamadı. |

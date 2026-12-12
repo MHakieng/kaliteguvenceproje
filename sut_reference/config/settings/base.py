@@ -7,6 +7,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "apps.accounts.apps.AccountsConfig",
+    "apps.outbox.apps.OutboxConfig",
     "apps.projections.apps.ProjectionsConfig",
 ]
 

@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G006 — Referans SUT çoklu SQLite, DB router ve projection modelleri.
+- Son onaylanan görev: G007 — Kullanıcı profil alan modeli, sürüm ve tombstone.
 - Devam eden: Yok.
-- İnceleme bekleyen: G007 — Kullanıcı profil alan modeli, sürüm ve tombstone.
+- İnceleme bekleyen: G008 — Transactional outbox ve consumer delivery modelleri.
 - Engel: Yok.
-- Sıradaki uygun görev: G007 onayından sonra G008.
+- Sıradaki uygun görev: G008 onayından sonra G009.
 
 Her görev sonunda yeni bir kayıt eklenir. Resmî durum geçişleri TASKS.md panosunda tutulur.
 
@@ -109,3 +109,18 @@ Kullanıcı `423ecc2bebab7829d8b5ce19af9be63b425c29e2` teslimini onayladı. G006
 - Testler: Kök `pytest -q` 2, proje pytest komutları platform 39, referans SUT 21, ikinci SUT 2. Toplam 64 geçti, önceki 48 test korundu. Yeni 16 test gerçek ORM ile yaşam döngüsü, UUID çakışması, yanlış girdi, rollback, tombstone ve DB izolasyonunu sınadı. Ayrı geçici SQLite dosyası ve iki bağlantı üzerinden yapılan 12 eşzamanlı güncelleme sürümleri 2–13 aralığında tam bir kez üretti ve iki alanın son değerlerini korudu.
 - Migration ve kalite: `makemigrations accounts` initial migration’ı üretti. `scripts/local.py setup` ve referans SUT üç alias için `migrate --database <alias> --check` başarılı. Doğrudan SQLite tablo sorgusunda accounts_profilerecord yalnız primary.sqlite3 içinde bulundu. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti. İlk Ruff import sırası uyarıları düzeltildi.
 - Devir: G007 incelemede. G008 TODO. G008 olay yazımını primary değişikliğiyle aynı `transaction.atomic(using="default")` içinde tutmalı, tekrarlanan silmenin değişiklik üretmediğini korumalı ve SQLite’ta okuma öncesi satır kilidi varsaymamalı. Bu görevde outbox, CRUD API veya projection yazımı eklenmedi.
+
+### G007 inceleme onayı · 2026-12-12
+
+Kullanıcı `8c2e59bb229fd7ef19ce5787827dd1a9b4e03fd2` teslimini onayladı. G007 `REVIEW → DONE` durumuna geçirildi.
+
+## G008 — Transactional outbox ve consumer delivery modelleri
+
+- Tarih: 2026-12-12. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/outbox/` app kaydı, modeller, `services/events.py`, `migrations/0001_initial.py` ve transactional outbox testleri eklendi. Referans SUT ayarları, G007 profil servisleri, TASKS ve PROGRESS güncellendi.
+- OutboxEvent alanları: `event_id`, `entity_id`, `entity_version`, `event_type`, `payload_json`, `created_at`, isteğe bağlı `run_id` ve `correlation_id`. Olay türleri USER_CREATED, PROFILE_UPDATED ve USER_DELETED. Her varlık sürümüne bir mantıksal olay düşer. Payload işlem anındaki sentetik profil alanlarını, tarihleri, sürümü ve lifecycle durumunu kopyalar.
+- EventDelivery alanları: `delivery_id`, `event` (primary FK), `consumer`, `state`, `attempt_count`, `processed_at`, `last_error`. Her olay cache ve search için birer PENDING teslimle başlar. HELD, DELIVERED, DROPPED ve FAILED durumları tanımlıdır. Aynı olay ve hedef için ayrı teslim kimlikleri mümkündür.
+- Transaction: Create, update ve ilk delete profil değişikliğiyle snapshot ve iki teslimi aynı default transaction’ında yazar. Tekrar silme olay üretmez. SQLite güncellemesindeki koşullu ilk yazma ve `F()` sürüm artışı korunur. Otomatik retry yoktur. Primary işlem projection dosyalarına yazmaz.
+- Testler: Kök `pytest -q` 2, platform 39, referans SUT 31, ikinci SUT 2. Toplam 74 geçti ve önceki 64 korundu. İzole ORM testlerinde ACTIVE v1 → ACTIVE v2 → DELETED v3 üç olay ve altı teslim üretti. Altı kontrollü hata testi create, update ve delete için olay yazımı ile kısmi teslim yazımının tüm transaction’ı geri aldığını doğruladı. Geçici dosya SQLite’ta iki bağlantıyla 12 eşzamanlı update, 2–13 profil sürümleri ile olay snapshot’larını birebir eşleştirdi.
+- Migration ve kalite: `makemigrations outbox`, `scripts/local.py setup` ve üç referans alias için `migrate --database <alias> --check` başarılı. İzole DB introspection iki tablonun yalnız default üzerinde olduğunu doğruladı. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti. Windows sandbox’ında mevcut pytest temp dizini erişilemediği için eşzamanlılık testi kendi geçici SQLite dizinini proje altındaki izlenmeyen tmp içinde oluşturup kaldırıyor.
+- Devir: G008 REVIEW, G009 TODO. G009 servisleri kullanabilir ve koşu/korelasyon kimliğini aktarabilir. Ağ çağrıları primary transaction dışında kalmalı. Consumer ve dispatcher ileride snapshot ile event/delivery kimliklerini kullanacak.
