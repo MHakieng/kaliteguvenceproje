@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G011 — Seçici event dispatcher ve delivery durum makinesi.
+- Son onaylanan görev: G012 — LOCAL_TEST_MODE korumaları ve yetenek bildirimi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G012 — LOCAL_TEST_MODE korumaları ve yetenek bildirimi.
+- İnceleme bekleyen: G013 — Run-scoped fixture reset, durum ve event trace gözlemi.
 - Engel: Yok.
-- Sıradaki uygun görev: G013, G012 onayından sonra (TODO).
+- Sıradaki uygun görev: G014, G013 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -179,3 +179,17 @@ Kullanıcı `44d975070575276b57dd66a42cb13bb1a2a13e54` teslimini onayladı. G011
 - Yanıt: 200 `{"capabilities":["CREATE","READ","UPDATE","DELETE"]}`. Reset, state, olay izi, dispatch ve hata enjeksiyonu HTTP yetenekleri bildirilmez. Yetkisiz canlı GET 403 ve yetkili canlı GET 200 verdi. Mod kapalı 404 ve yetkisiz POST 403 API testlerinde doğrulandı. Yetkili capabilities POST 405 ve mevcut olmayan reset 404.
 - Testler: Hedefli 11/11. Kök pytest 2, platform 39, referans SUT 61, ikinci SUT 2. Toplam 104 geçti. İlk yetkili testlerde Django APIClient varsayılan SERVER_PORT değerini istek sırasında değiştirdi. Testler bağlantı bilgilerini doğrudan her isteğe geçirince geçti. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı.
 - Devir: G012 REVIEW, G013 TODO. G013 yeni test-control view’larında `LocalTestPermission` uygulamalı ve yalnız tamamlanan HTTP işlemlerini capabilities listesine eklemeli.
+
+### G012 inceleme onayı · 2026-12-12
+
+Kullanıcı `5a235e85a3e81c46069d439677f3cd30e5c96ed5` teslimini onayladı. G012 `REVIEW → DONE` durumuna geçirildi.
+
+## G013 — Run-scoped fixture reset, durum ve event trace gözlemi
+
+- Tarih: 2026-12-12. Rol: SUT. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/testcontrol/services/{reset,observation}.py` ve servis paket girişi eklendi. Test-control view, URL ve API testleriyle TASKS ve PROGRESS güncellendi. Model, migration ve bağımlılık değişikliği yok.
+- Uçlar: `POST /test-control/v1/reset/` JSON `run_id` UUID alır ve silinen kayıt sayılarını döndürür. Sahiplik USER_CREATED v1 olayından doğrulanır. Yalnız ilgili sentetik profiller, projeksiyonları, koşu olayları ve bağlı teslimler temizlenir. Projection temizliği ayrı SQLite işlemleridir. Yarım kalan işlem 503 `reset_incomplete` döndürür. Sahiplik olayları korunur ve aynı reset güvenle tekrar edilebilir.
+- `GET /test-control/v1/state/<uuid>/` primary, cache ve search için availability, state ve entity_version döndürür. Başarılı boş sorgu AVAILABLE/ABSENT, DB hatası UNAVAILABLE/UNKNOWN olur. `GET /test-control/v1/events/?run_id=<uuid>` bir koşunun olaylarını, ayrı delivery kimliklerini, durumları ve deneme bilgilerini döndürür. `correlation_id` isteğe bağlı tam eşleşme filtresidir. Olaylar varlık ve sürüme göre sıralanır.
+- G012 izinleri tüm uçlarda geçerlidir. Capabilities listesine RESET, COMPONENT_OBSERVATION ve EVENT_TRACE eklendi. HOLD/RELEASE veya hata enjeksiyonu eklenmedi.
+- Testler: Kök pytest 2, platform 39, referans SUT 66, ikinci SUT 2. Toplam 109 geçti. Beş yeni API testi iki koşu izolasyonunu, tekrar reset ve kısmi arıza toparlamasını, bileşen sürümlerini, erişim ve korelasyon filtresini doğruladı. İlk olay sıralama hatası varlık/sürüm sırasıyla düzeltildi. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü geçti.
+- Devir: G013 REVIEW. G014 TODO ve başlatılmadı.
