@@ -91,8 +91,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G006](#g006) | Referans SUT çoklu SQLite, DB router ve projection modelleri | P0 | G003 | SUT | `DONE` | main / 423ecc2 |
 | [G007](#g007) | Kullanıcı profil alan modeli, sürüm ve tombstone | P0 | G006 | SUT | `DONE` | main / 8c2e59b |
 | [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `DONE` | main / 487d52b |
-| [G009](#g009) | Referans SUT profile CRUD REST ve HTTP sözleşmesi | P0 | G007, G008 | SUT | `REVIEW` | main |
-| [G010](#g010) | Sağlıklı cache/search consumer ve sürüm koruması | P0 | G006, G008 | SUT | `TODO` | — |
+| [G009](#g009) | Referans SUT profile CRUD REST ve HTTP sözleşmesi | P0 | G007, G008 | SUT | `DONE` | main / 8d019c8 |
+| [G010](#g010) | Sağlıklı cache/search consumer ve sürüm koruması | P0 | G006, G008 | SUT | `REVIEW` | main |
 | [G011](#g011) | Seçici event dispatcher ve delivery durum makinesi | P0 | G008, G010 | SUT | `TODO` | — |
 | [G012](#g012) | LOCAL_TEST_MODE korumaları ve yetenek bildirimi | P0 | G009 | SUT | `TODO` | — |
 | [G013](#g013) | Run-scoped fixture reset, durum ve event trace gözlemi | P0 | G011, G012 | SUT | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | Codex (hazırlayan) | G010 | IN_PROGRESS → REVIEW | main | 88 pytest; iki alias, tombstone, eski sürüm ve idempotency doğrulandı. | G010 incelemede. G011 başlamadı. |
+| 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G009 | REVIEW → DONE | main / 8d019c8 | Kullanıcı incelemesi onaylandı. | G010 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G009 | IN_PROGRESS → REVIEW | main | 83 pytest, REST sözleşmesi ve 3 olay/6 teslim doğrulandı. | G009 incelemede. G010 başlamadı. |
 | 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G008 | REVIEW → DONE | main / 487d52b | Kullanıcı incelemesi onaylandı. | G009 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G008 | IN_PROGRESS → REVIEW | main | 74 pytest, atomik rollback ve eşzamanlı profil/olay sürümleri doğrulandı. | G008 incelemede. G009 başlamadı. |

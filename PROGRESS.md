@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G008 — Transactional outbox ve consumer delivery modelleri.
+- Son onaylanan görev: G009 — Referans SUT profile CRUD REST ve HTTP sözleşmesi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G009 — Referans SUT profile CRUD REST ve HTTP sözleşmesi.
+- İnceleme bekleyen: G010 — Sağlıklı cache/search consumer ve sürüm koruması.
 - Engel: Yok.
-- Sıradaki uygun görev: G010 (TODO).
+- Sıradaki uygun görev: G011 (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -140,3 +140,16 @@ Kullanıcı `487d52b2ad91436a8c80b2fc566e73bc93d05795` teslimini onayladı. G008
 - Örnek: `POST /api/v1/profiles/` + `X-Run-ID: <uuid>` + `{"display_name":"Ada","email_fake":"ada@example.test"}` → 201, ACTIVE/v1. Güncelleme sonrası DELETE → 200, `{"id":"<uuid>","entity_version":3,"lifecycle_state":"DELETED","scope":"primary_and_outbox"}`.
 - Testler: Kök `pytest -q` 2, platform 39, referans SUT 40, ikinci SUT 2. Toplam 83 geçti. Yeni 9 APIClient testi CRUD, üç olay/altı teslim, idempotency, koşu sahipliği ve geçersiz JSON/payload davranışını doğruladı. İlk denemede DRF’nin alan dışı serializer hata biçimi 3 testi bozdu. Hata verisi sözlük biçimine düzeltildi ve tam suite geçti. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
 - Devir: G009 REVIEW. G010 TODO ve başlamadı. Cache/search görünümü ve test-control uçları sonraki görevlere aittir.
+
+### G009 inceleme onayı · 2026-12-12
+
+Kullanıcı `8d019c8ddc15747cc3cc4dd146825f6c3d75a3d5` teslimini onayladı. G009 `REVIEW → DONE` durumuna geçirildi.
+
+## G010 — Sağlıklı cache/search consumer ve sürüm koruması
+
+- Tarih: 2026-12-12. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/outbox/services/consumers.py` ve `sut_reference/apps/outbox/tests/test_consumers.py` eklendi. TASKS.md ve PROGRESS.md güncellendi.
+- Davranış: `apply_delivery` seçili consumer’ın modelini ve router alias’ını kullanır. Create ve update olay snapshot’ından ACTIVE görünümü, delete ise boş görünen adla DELETED tombstone üretir. Tombstone olay sürümünü saklar ve önceki kayıt gelmemiş olsa da oluşturulur.
+- Sürüm koruması: İlk SQL UPDATE, mevcut sürümün olay sürümünden küçük olmasını şart koşar. Eşit ve eski sürümlerde görünüm, sürüm ve zaman damgası korunur. Oluşturma ve güncelleme yalnız ilgili SQLite alias’ının transaction’ındadır. Dönüş değeri, görünüm değiştiyse True, eski veya tekrarlı sürümde False. Teslim durumunu sonraki dispatcher görevi yönetecek.
+- Testler: Hedefli consumer pytest 5/5. Kök pytest 2, platform 39, referans SUT 45, ikinci SUT 2. Toplam 88 geçti. Gerçek ORM testleri iki alias için Create(v1) → Update(v2) → Delete(v3), Delete(v3) sonrası geç Update(v2), önce silme, aynı teslim ve farklı teslim kimlikli aynı olay tekrarını kapsadı. İlk Ruff import sırası düzeltildi. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti.
+- Devir: G010 REVIEW. G011 TODO ve başlatılmadı. Şema, bağımlılık ve teslim durum makinesi değişmedi.
