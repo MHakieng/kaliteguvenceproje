@@ -93,8 +93,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G008](#g008) | Transactional outbox ve consumer delivery modelleri | P0 | G007 | SUT | `DONE` | main / 487d52b |
 | [G009](#g009) | Referans SUT profile CRUD REST ve HTTP sözleşmesi | P0 | G007, G008 | SUT | `DONE` | main / 8d019c8 |
 | [G010](#g010) | Sağlıklı cache/search consumer ve sürüm koruması | P0 | G006, G008 | SUT | `DONE` | main / 2fc6ca3 |
-| [G011](#g011) | Seçici event dispatcher ve delivery durum makinesi | P0 | G008, G010 | SUT | `REVIEW` | main |
-| [G012](#g012) | LOCAL_TEST_MODE korumaları ve yetenek bildirimi | P0 | G009 | SUT | `TODO` | — |
+| [G011](#g011) | Seçici event dispatcher ve delivery durum makinesi | P0 | G008, G010 | SUT | `DONE` | main / 44d9750 |
+| [G012](#g012) | LOCAL_TEST_MODE korumaları ve yetenek bildirimi | P0 | G009 | SUT | `REVIEW` | main |
 | [G013](#g013) | Run-scoped fixture reset, durum ve event trace gözlemi | P0 | G011, G012 | SUT | `TODO` | — |
 | [G014](#g014) | Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası | P0 | G011, G012, G013 | SUT | `TODO` | — |
 | [G015](#g015) | DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları | P0 | G014 | SUT | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | Codex (hazırlayan) | G012 | IN_PROGRESS → REVIEW | main | 104 pytest, URL düzeyinde kapatma ve canlı 403/200 doğrulandı. | G012 incelemede. G013 başlamadı. |
+| 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G011 | REVIEW → DONE | main / 44d9750 | Kullanıcı incelemesi onaylandı. | G012 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G011 | IN_PROGRESS → REVIEW | main | 93 pytest, seçici dispatch, HELD kuyruğu ve ayrı DB tekrar güvenliği doğrulandı. | G011 incelemede. G012 başlamadı. |
 | 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G010 | REVIEW → DONE | main / 2fc6ca3 | Kullanıcı incelemesi onaylandı. | G011 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G010 | IN_PROGRESS → REVIEW | main | 88 pytest; iki alias, tombstone, eski sürüm ve idempotency doğrulandı. | G010 incelemede. G011 başlamadı. |

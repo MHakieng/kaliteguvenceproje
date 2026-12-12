@@ -8,6 +8,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.accounts.apps.AccountsConfig",
     "apps.outbox.apps.OutboxConfig",
+    "apps.testcontrol.apps.TestControlConfig",
     "apps.projections.apps.ProjectionsConfig",
 ]
 
@@ -38,3 +39,6 @@ DATABASE_ROUTERS = ["config.db_router.ReferenceDatabaseRouter"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
+LOCAL_TEST_MODE = False
+SUT_REFERENCE_TEST_TOKEN = ""
+SUT_REFERENCE_PORT = "8001"

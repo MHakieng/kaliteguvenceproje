@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.urls import include, path
 from rest_framework.decorators import (
     api_view,
@@ -22,3 +23,6 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("api/v1/", include("apps.accounts.urls")),
 ]
+
+if settings.LOCAL_TEST_MODE:
+    urlpatterns.append(path("test-control/v1/", include("apps.testcontrol.urls")))

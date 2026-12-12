@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G010 — Sağlıklı cache/search consumer ve sürüm koruması.
+- Son onaylanan görev: G011 — Seçici event dispatcher ve delivery durum makinesi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G011 — Seçici event dispatcher ve delivery durum makinesi.
+- İnceleme bekleyen: G012 — LOCAL_TEST_MODE korumaları ve yetenek bildirimi.
 - Engel: Yok.
-- Sıradaki uygun görev: G012 (TODO).
+- Sıradaki uygun görev: G013, G012 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -166,3 +166,16 @@ Kullanıcı `2fc6ca3c0f53179d3055c5eda2152065a56e971c` teslimini onayladı. G010
 - İşlem sınırı: Primary teslim güncellemesi ve projection yazımı ayrı SQLite işlemleridir. Projection commit’i sonrası primary onayı geri alınırsa teslim PENDING kalır. Tekrarda G010 sürüm koruması ikinci yazımı önler. Otomatik retry veya dış müdahale mekanizması eklenmedi.
 - Testler: Hedefli dispatcher pytest 5/5. Kök 2, platform 39, referans SUT 50, ikinci SUT 2. Toplam 93 geçti. Seçili ID, tekrarlı dispatch, hata sonrası bağımsız teslim, HELD Update(v2) sırasını atlayan Delete(v3) ve ayrı DB commit sonrası tekrar doğrulandı. İlk Ruff uyarısında genel exception yakalama daraltıldı ve test import sırası düzeltildi. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü geçti.
 - Devir: G011 REVIEW. G012 TODO ve başlatılmadı. Dispatcher çağrıları için şema ve bağımlılık değişikliği yoktur.
+
+### G011 inceleme onayı · 2026-12-12
+
+Kullanıcı `44d975070575276b57dd66a42cb13bb1a2a13e54` teslimini onayladı. G011 `REVIEW → DONE` durumuna geçirildi.
+
+## G012 — LOCAL_TEST_MODE korumaları ve yetenek bildirimi
+
+- Tarih: 2026-12-12. Rol: SUT. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/testcontrol/` uygulaması, DRF izni, capabilities view/URL ve testleri eklendi. Referans SUT base/local ayarları, kök URL yapılandırması, TASKS ve PROGRESS güncellendi. Model, migration ve bağımlılık değişikliği yok.
+- Erişim: `LOCAL_TEST_MODE=False` iken test-control URL’leri kayıtlı değildir. Yerel ayarlar açıkken `GET /test-control/v1/capabilities/` doğrudan IPv4 loopback bağlantısı, izinli Host, doğru sunucu portu ve `X-Test-Token` ister. Token `SUT_REFERENCE_TEST_TOKEN` ile sabit zamanlı karşılaştırılır. Boş ayar erişim vermez. İletilen istemci ve port başlıkları yetki sağlamaz.
+- Yanıt: 200 `{"capabilities":["CREATE","READ","UPDATE","DELETE"]}`. Reset, state, olay izi, dispatch ve hata enjeksiyonu HTTP yetenekleri bildirilmez. Yetkisiz canlı GET 403 ve yetkili canlı GET 200 verdi. Mod kapalı 404 ve yetkisiz POST 403 API testlerinde doğrulandı. Yetkili capabilities POST 405 ve mevcut olmayan reset 404.
+- Testler: Hedefli 11/11. Kök pytest 2, platform 39, referans SUT 61, ikinci SUT 2. Toplam 104 geçti. İlk yetkili testlerde Django APIClient varsayılan SERVER_PORT değerini istek sırasında değiştirdi. Testler bağlantı bilgilerini doğrudan her isteğe geçirince geçti. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı.
+- Devir: G012 REVIEW, G013 TODO. G013 yeni test-control view’larında `LocalTestPermission` uygulamalı ve yalnız tamamlanan HTTP işlemlerini capabilities listesine eklemeli.
