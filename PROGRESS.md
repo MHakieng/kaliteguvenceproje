@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G009 — Referans SUT profile CRUD REST ve HTTP sözleşmesi.
+- Son onaylanan görev: G010 — Sağlıklı cache/search consumer ve sürüm koruması.
 - Devam eden: Yok.
-- İnceleme bekleyen: G010 — Sağlıklı cache/search consumer ve sürüm koruması.
+- İnceleme bekleyen: G011 — Seçici event dispatcher ve delivery durum makinesi.
 - Engel: Yok.
-- Sıradaki uygun görev: G011 (TODO).
+- Sıradaki uygun görev: G012 (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -153,3 +153,16 @@ Kullanıcı `8d019c8ddc15747cc3cc4dd146825f6c3d75a3d5` teslimini onayladı. G009
 - Sürüm koruması: İlk SQL UPDATE, mevcut sürümün olay sürümünden küçük olmasını şart koşar. Eşit ve eski sürümlerde görünüm, sürüm ve zaman damgası korunur. Oluşturma ve güncelleme yalnız ilgili SQLite alias’ının transaction’ındadır. Dönüş değeri, görünüm değiştiyse True, eski veya tekrarlı sürümde False. Teslim durumunu sonraki dispatcher görevi yönetecek.
 - Testler: Hedefli consumer pytest 5/5. Kök pytest 2, platform 39, referans SUT 45, ikinci SUT 2. Toplam 88 geçti. Gerçek ORM testleri iki alias için Create(v1) → Update(v2) → Delete(v3), Delete(v3) sonrası geç Update(v2), önce silme, aynı teslim ve farklı teslim kimlikli aynı olay tekrarını kapsadı. İlk Ruff import sırası düzeltildi. Üç `manage.py check`, `makemigrations --check --dry-run`, `ruff check .` ve `git diff --check` geçti.
 - Devir: G010 REVIEW. G011 TODO ve başlatılmadı. Şema, bağımlılık ve teslim durum makinesi değişmedi.
+
+### G010 inceleme onayı · 2026-12-12
+
+Kullanıcı `2fc6ca3c0f53179d3055c5eda2152065a56e971c` teslimini onayladı. G010 `REVIEW → DONE` durumuna geçirildi.
+
+## G011 — Seçici event dispatcher ve delivery durum makinesi
+
+- Tarih: 2026-12-12. Rol: SUT. Hazırlayan: Codex. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `sut_reference/apps/outbox/services/dispatcher.py` ve `sut_reference/apps/outbox/tests/test_dispatcher.py` eklendi. TASKS.md ve PROGRESS.md güncellendi.
+- Davranış: `dispatch_delivery(delivery_id)` tek teslimi, `dispatch_pending(delivery_ids=...)` seçili teslimleri veya tüm PENDING teslimleri işler. HELD, DROPPED, DELIVERED ve FAILED satırları atlanır. Event ID yerine delivery ID seçilir. Primary koşullu yazma ile deneme sayısı artırılır. İşlem tamamlandığında `processed_at`, durum ve `last_error` kaydedilir. Beklenen consumer verisi veya DB hatası FAILED olur ve hata sınıfı saklanır. Eski ve yinelenen olaylar projection yazmadan DELIVERED olur. Beklenmeyen istisna çağırana iletilir ve primary teslim değişiklikleri geri alınır.
+- İşlem sınırı: Primary teslim güncellemesi ve projection yazımı ayrı SQLite işlemleridir. Projection commit’i sonrası primary onayı geri alınırsa teslim PENDING kalır. Tekrarda G010 sürüm koruması ikinci yazımı önler. Otomatik retry veya dış müdahale mekanizması eklenmedi.
+- Testler: Hedefli dispatcher pytest 5/5. Kök 2, platform 39, referans SUT 50, ikinci SUT 2. Toplam 93 geçti. Seçili ID, tekrarlı dispatch, hata sonrası bağımsız teslim, HELD Update(v2) sırasını atlayan Delete(v3) ve ayrı DB commit sonrası tekrar doğrulandı. İlk Ruff uyarısında genel exception yakalama daraltıldı ve test import sırası düzeltildi. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü geçti.
+- Devir: G011 REVIEW. G012 TODO ve başlatılmadı. Dispatcher çağrıları için şema ve bağımlılık değişikliği yoktur.
