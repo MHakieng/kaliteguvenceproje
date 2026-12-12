@@ -1,18 +1,26 @@
 from collections.abc import Collection
 from uuid import UUID
 
+from django.conf import settings
 from django.db import DEFAULT_DB_ALIAS, DatabaseError, transaction
 from django.db.models import F
 from django.utils import timezone
 
 from ..models import DeliveryState, EventDelivery
 from .consumers import apply_delivery
+from .variants import ConsumerVariant
 
 
 @transaction.atomic(using=DEFAULT_DB_ALIAS)
-def dispatch_delivery(delivery_id: UUID) -> EventDelivery | None:
+def dispatch_delivery(
+    delivery_id: UUID, *, run_id: UUID | None = None, variant: ConsumerVariant | None = None
+) -> EventDelivery | None:
     """Process one pending delivery. Return None if it is missing or ineligible."""
     deliveries = EventDelivery.objects.using(DEFAULT_DB_ALIAS)
+    if variant is not None and (run_id is None or not settings.LOCAL_TEST_MODE):
+        raise ValueError("Consumer variants require a local test run.")
+    if run_id is not None:
+        deliveries = deliveries.filter(event__run_id=run_id)
     # Claim with the first write under SQLite's primary write lock. Consumer
     # commits are separate: if the primary write rolls back, replay is safe.
     claimed = deliveries.filter(pk=delivery_id, state=DeliveryState.PENDING).update(
@@ -23,7 +31,10 @@ def dispatch_delivery(delivery_id: UUID) -> EventDelivery | None:
 
     delivery = deliveries.select_related("event").get(pk=delivery_id)
     try:
-        apply_delivery(delivery)
+        if variant is None:
+            apply_delivery(delivery)
+        else:
+            apply_delivery(delivery, variant=variant)
     except (DatabaseError, KeyError, TypeError, ValueError) as error:
         delivery.state = DeliveryState.FAILED
         delivery.last_error = type(error).__name__

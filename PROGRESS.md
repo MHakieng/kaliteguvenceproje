@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G013 — Run-scoped fixture reset, durum ve event trace gözlemi.
+- Son onaylanan görev: G014 — Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası.
 - Devam eden: Yok.
-- İnceleme bekleyen: G014 — Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası.
+- İnceleme bekleyen: G015 — DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları.
 - Engel: Yok.
-- Sıradaki uygun görev: G015, G014 onayından sonra (TODO).
+- Sıradaki uygun görev: G016, G015 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -206,3 +206,17 @@ Kullanıcı `e34b7a5138a70e0aa14e0f3ad36a7aa659f5311f` teslimini onayladı. G013
 - Seçici akış: RELEASE teslimi dispatcher için uygun kılar. Profil API’si ve test-control uçları üzerinden oluşturulan gerçek kayıtlarla Search Update v2 tutuldu, Delete v3 işlendi, Update v2 serbest bırakıldı ve dispatcher tarafından teslim edildi. Search DELETED/v3 ve aynı updated_at değerini korudu. Run event trace, ACK ile aynı olay ve teslim kimliklerini gösterdi.
 - Testler: Hedefli test-control 18/18. Kök pytest 2, platform 39, referans SUT 68, ikinci SUT 2. Toplam 111 geçti. İki yeni test gerçek ORM akışını, izinsiz ve koşu dışı erişimi, geçersiz ve yinelenen geçişleri kapsadı. İlk Ruff çalışmasında eksik test enum importu düzeltildi. Üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı.
 - Devir: G014 REVIEW, G015 TODO ve başlatılmadı. Sağlıklı consumer geç gelen eski olayı başarıyla tüketilmiş bir no-op olarak bırakır.
+
+### G014 inceleme onayı · 2026-12-12
+
+Kullanıcı `62792a6e03deb1158bf636e84a035958c34e4cac` teslimini onayladı. G014 `REVIEW → DONE` durumuna geçirildi.
+
+## G015 — DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları
+
+- Tarih: 2026-12-12. Rol: SUT. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `outbox/services/variants.py` ve `testcontrol/services/faults.py` eklendi. Consumer, dispatcher, test-control view/URL/testleri, TASKS ve PROGRESS güncellendi. Model ve migration değişikliği yok.
+- Sözleşme: `POST /test-control/v1/deliveries/<uuid>/drop/` PENDING/HELD teslimi DROPPED yapar. `POST /test-control/v1/deliveries/<uuid>/duplicate/` kaynak event_id ve consumer ile tek yeni PENDING delivery_id üretir. `POST /test-control/v1/dispatch/`, JSON `run_id` ve en fazla 100 benzersiz `delivery_ids` alır ve istemci sırasını korur. İşlenen ve atlanan teslimleri bildirir. Uçlar yerel test modu ve token gerektirir. Koşuya ait olmayan teslim reddedilir.
+- Varyantlar: `stale_update_after_delete` eski Update ile DELETED projeksiyonu, `ignore_version_on_update` eski Update ile ACTIVE projeksiyonu geçersiz kılabilir. Seçim yalnız tek teslim için ve yerel koşuda geçerlidir. Normal çağrı sağlıklıdır. Capabilities EVENT_DROP, EVENT_DUPLICATE, EVENT_REORDER ve iki varyantı bildirir.
+- Kanıt: Gerçek SQLite Search kaydı, HOLD → Delete v3 → RELEASE → Update v2 akışında sağlıklı modda DELETED/v3 kaldı, hatalı modda ACTIVE/v2 oldu. Primary v3 korundu. Search Delete DROP sonrasında Search ACTIVE/v1 kaldı. Sağlıklı DUPLICATE mevcut sürüm ve updated_at değerini korudu. REORDER yeni sürümü önce işledi ve sağlıklı mod eski sürümü reddetti. Adlandırılmış aktif sürüm kusuru v3’ü v2’ye geriletti.
+- Testler: Kök pytest 2, platform 39, referans SUT 72, ikinci SUT 2. Toplam 115 geçti. İlk Ruff çalışmasındaki test importu düzeltildi. Üç Django check, migration tutarlılığı, Ruff ve Git diff kontrolü başarılı.
+- Devir: G015 REVIEW, G016 TODO. Geçici servis hatası veya recovery eklenmedi.

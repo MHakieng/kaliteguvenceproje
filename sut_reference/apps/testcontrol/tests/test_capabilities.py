@@ -3,9 +3,14 @@ from uuid import uuid4
 
 import pytest
 from apps.accounts.models import ProfileRecord
-from apps.accounts.services.profile_service import create_profile, delete_profile
+from apps.accounts.services.profile_service import (
+    create_profile,
+    delete_profile,
+    update_profile,
+)
 from apps.outbox.models import Consumer, DeliveryState, EventDelivery, OutboxEvent
-from apps.outbox.services.dispatcher import dispatch_pending
+from apps.outbox.services.dispatcher import dispatch_delivery, dispatch_pending
+from apps.outbox.services.variants import ConsumerVariant
 from apps.projections.models import CacheProfile, SearchProfile
 from config import urls
 from django.db import OperationalError
@@ -88,7 +93,7 @@ def test_authorized_capabilities_discloses_only_supported_operations(configure_c
         connection = _LOCAL | {"HTTP_HOST": f"localhost:{port}", "SERVER_PORT": port}
         response = client.get(PATH, **connection)
         assert response.status_code == 200
-        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE", "EVENT_HOLD", "EVENT_RELEASE"]}
+        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE", "EVENT_HOLD", "EVENT_RELEASE", "EVENT_DROP", "EVENT_DUPLICATE", "EVENT_REORDER"], "consumer_variants": list(ConsumerVariant)}
         assert _TOKEN.encode() not in response.content
         assert client.post(PATH, **connection).status_code == 405
         assert client.post("/test-control/v1/reset/", **connection).status_code == 400
@@ -309,3 +314,119 @@ def test_hold_release_reject_wrong_scope_permissions_and_invalid_states(configur
         assert action("release", body).status_code == 200
         assert dispatch_pending(delivery_ids=[delivery.pk])[0].state == DeliveryState.DELIVERED
         assert action("hold", body).status_code == 409
+
+
+
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+@pytest.mark.parametrize(("variant", "expected"), [(None, ("DELETED", 3)), ("stale_update_after_delete", ("ACTIVE", 2))])
+def test_controlled_resurrection_only_with_faulty_variant(configure_control, variant, expected):
+    run_id = uuid4()
+    profile = create_profile(display_name="Before", email_fake="fixture@example.test", run_id=run_id)
+    dispatch_pending()
+    update_profile(profile.pk, display_name="After", run_id=run_id)
+    v2 = EventDelivery.objects.get(event__entity_version=2, consumer=Consumer.SEARCH)
+    body = {"run_id": str(run_id)}
+    base = f"{_CONTROL}deliveries/{v2.pk}/"
+
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        assert client.post(f"{base}hold/", body, format="json", **_LOCAL).status_code == 200
+        delete_profile(profile.pk, run_id=run_id)
+        v3 = EventDelivery.objects.get(event__entity_version=3, consumer=Consumer.SEARCH)
+        selected = client.post(
+            f"{_CONTROL}dispatch/", body | {"delivery_ids": [str(v2.pk), str(v3.pk)]}, format="json", **_LOCAL
+        ).json()
+        assert selected["skipped_delivery_ids"] == [str(v2.pk)]
+        assert [item["delivery_id"] for item in selected["deliveries"]] == [str(v3.pk)]
+        search = SearchProfile.objects.get(pk=profile.pk)
+        assert (search.state, search.entity_version) == ("DELETED", 3)
+
+        assert client.post(f"{base}release/", body, format="json", **_LOCAL).status_code == 200
+        selection = body | {"delivery_ids": [str(v2.pk)]}
+        if variant:
+            selection["variant"] = variant
+        result = client.post(f"{_CONTROL}dispatch/", selection, format="json", **_LOCAL)
+        assert result.status_code == 200 and result.json()["variant"] == (variant or "healthy")
+        assert result.json()["deliveries"][0]["state"] == "DELIVERED"
+
+    search.refresh_from_db()
+    assert (search.state, search.entity_version) == expected
+    assert search.display_name == ("After" if variant else "")
+    assert ProfileRecord.objects.get(pk=profile.pk).entity_version == 3
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+def test_drop_and_duplicate_are_visible_and_leave_healthy_projection_consistent(configure_control):
+    run_id = uuid4()
+    profile = create_profile(display_name="Before", email_fake="fixture@example.test", run_id=run_id)
+    dispatch_pending()
+    source = EventDelivery.objects.get(event__entity_version=1, consumer=Consumer.SEARCH)
+    initial = SearchProfile.objects.get(pk=profile.pk)
+    delete_profile(profile.pk, run_id=run_id)
+    pending = EventDelivery.objects.get(event__entity_version=2, consumer=Consumer.SEARCH)
+    body = {"run_id": str(run_id)}
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        wrong_run = {"run_id": str(uuid4())}
+        drop = f"{_CONTROL}deliveries/{pending.pk}/drop/"
+        duplicate = f"{_CONTROL}deliveries/{source.pk}/duplicate/"
+        for path in (drop, duplicate):
+            assert APIClient().post(path, body, format="json", **_LOCAL).status_code == 403
+            assert client.post(path, wrong_run, format="json", **_LOCAL).status_code == 404
+        dropped = client.post(drop, body, format="json", **_LOCAL)
+        assert dropped.status_code == 200 and dropped.json()["state"] == "DROPPED"
+        repeated = client.post(drop, body, format="json", **_LOCAL)
+        assert repeated.status_code == 409
+        copy = client.post(duplicate, body, format="json", **_LOCAL)
+        assert copy.status_code == 200
+        ack = copy.json()
+        assert ack["event_id"] == str(source.event_id) and ack["source_delivery_id"] == str(source.pk)
+        assert ack["delivery_id"] != str(source.pk) and ack["state"] == "PENDING"
+        result = client.post(
+            f"{_CONTROL}dispatch/", body | {"delivery_ids": [str(pending.pk), ack["delivery_id"]]},
+            format="json", **_LOCAL
+        ).json()
+        assert result["skipped_delivery_ids"] == [str(pending.pk)]
+        assert result["deliveries"][0]["state"] == "DELIVERED"
+    pending.refresh_from_db()
+    assert pending.attempt_count == 0
+    row = SearchProfile.objects.get(pk=profile.pk)
+    assert (row.state, row.entity_version, row.updated_at) == ("ACTIVE", 1, initial.updated_at)
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+def test_reorder_uses_request_order_and_variant_is_bounded(configure_control):
+    run_id = uuid4()
+    profile = create_profile(display_name="Before", email_fake="fixture@example.test", run_id=run_id)
+    dispatch_pending()
+    update_profile(profile.pk, display_name="Older", run_id=run_id)
+    update_profile(profile.pk, display_name="Newest", run_id=run_id)
+    old, new = EventDelivery.objects.filter(
+        event__entity_id=profile.pk, event__entity_version__in=(2, 3), consumer=Consumer.SEARCH
+    ).order_by("event__entity_version")
+    with pytest.raises(ValueError, match="local test run"):
+        dispatch_delivery(old.pk, run_id=run_id, variant=ConsumerVariant.IGNORE_VERSION_ON_UPDATE)
+
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        path = f"{_CONTROL}dispatch/"
+        body = {"run_id": str(run_id), "delivery_ids": [str(new.pk), str(old.pk)]}
+        variant = "ignore_version_on_update"
+        assert client.post(path, body | {"variant": variant}, format="json", **_LOCAL).status_code == 400
+        assert client.post(path, body | {"run_id": str(uuid4())}, format="json", **_LOCAL).status_code == 404
+        assert APIClient().post(path, body, format="json", **_LOCAL).status_code == 403
+        result = client.post(path, body, format="json", **_LOCAL).json()
+        assert [row["delivery_id"] for row in result["deliveries"]] == body["delivery_ids"]
+        assert SearchProfile.objects.get(pk=profile.pk).entity_version == 3
+        duplicate = EventDelivery.objects.create(event=old.event, consumer=Consumer.SEARCH)
+        forced = client.post(
+            path, body | {"delivery_ids": [str(duplicate.pk)], "variant": variant}, format="json", **_LOCAL
+        )
+        assert forced.status_code == 200
+    search = SearchProfile.objects.get(pk=profile.pk)
+    assert (search.state, search.entity_version, search.display_name) == ("ACTIVE", 2, "Older")

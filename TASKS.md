@@ -96,8 +96,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G011](#g011) | Seçici event dispatcher ve delivery durum makinesi | P0 | G008, G010 | SUT | `DONE` | main / 44d9750 |
 | [G012](#g012) | LOCAL_TEST_MODE korumaları ve yetenek bildirimi | P0 | G009 | SUT | `DONE` | main / 5a235e8 |
 | [G013](#g013) | Run-scoped fixture reset, durum ve event trace gözlemi | P0 | G011, G012 | SUT | `DONE` | main / e34b7a5 |
-| [G014](#g014) | Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası | P0 | G011, G012, G013 | SUT | `REVIEW` | main |
-| [G015](#g015) | DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları | P0 | G014 | SUT | `TODO` | — |
+| [G014](#g014) | Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası | P0 | G011, G012, G013 | SUT | `DONE` | main / 62792a6 |
+| [G015](#g015) | DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları | P0 | G014 | SUT | `REVIEW` | main |
 | [G016](#g016) | Geçici hata/restore ve referans SUT kabul paketi | P0 | G015 | SUT | `TODO` | — |
 | [G017](#g017) | İkinci SUT: farklı şemalı bağımsız Django REST API | P0 | G003, G005 | SUT | `TODO` | — |
 | [G018](#g018) | Platform Django app başlangıcı ve oturum yetkileri | P0 | G003, G005 | Platform | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-12 | Codex (hazırlayan) | G015 | IN_PROGRESS → REVIEW | main | 115 pytest; DROP, DUPLICATE, REORDER ve gerçek resurrection karşılaştırması doğrulandı. | G015 incelemede. G016 başlamadı. |
+| 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G014 | REVIEW → DONE | main / 62792a6 | Kullanıcı incelemesi onaylandı. | G015 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G014 | IN_PROGRESS → REVIEW | main | 111 pytest, HOLD/RELEASE ve gerçek DELETED/v3 akışı doğrulandı. | G014 incelemede. G015 başlamadı. |
 | 2026-12-12 | Kullanıcı (inceleme), Codex (kayıt) | G013 | REVIEW → DONE | main / e34b7a5 | Kullanıcı incelemesi onaylandı. | G014 yürütülüyor. |
 | 2026-12-12 | Codex (hazırlayan) | G013 | IN_PROGRESS → REVIEW | main | 109 pytest; koşu izolasyonu, state ve filtreli event trace doğrulandı. | G013 incelemede. G014 başlamadı. |
