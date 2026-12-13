@@ -1,11 +1,11 @@
-﻿# DataJourney ekip devri
+# DataJourney ekip devri
 
 DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme sonrasında farklı sistem görünümlerinde tutarlı kalıp kalmadığını test eder. Silme yayılımı, verinin yeniden görünmesi, eski sürümün güncel veriyi ezmesi, yakınsama ve geçici arıza sonrası toparlanma başlıca senaryolardır.
 
 ## Mevcut durum
 
 - G001–G034 onaylandı. G035 incelemede. İnceleme kaydından sonra **G036 — LIFE-Oracle saf çekirdek ve aggregation** ile devam edin.
-- Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Git yerel kullanılıyor.
+- Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
 | Proje | Port | Sorumluluk |
@@ -18,7 +18,25 @@ Platformda `targets` bağlantı ayarlarını yönetir. `policies` kural tanımla
 
 ## İlk çalıştırma
 
-Proje kökünde PowerShell kullanın. `setup` bağımlılıkları kurar ve platform, referans SUT’nin üç SQLite alias’ı ve ikinci SUT için migration uygular. Eksik `.env` dosyasını `.env.example` üzerinden oluşturur.
+Klonladıktan sonra işletim sisteminize uygun komutları proje kökünde çalıştırın. `setup` bağımlılıkları kurar ve platform, referans SUT’nin üç SQLite alias’ı ve ikinci SUT için migration uygular. Eksik `.env` dosyasını `.env.example` üzerinden oluşturur.
+
+### macOS
+
+Homebrew ve pyenv ile Python 3.12.12 kurulum örneği:
+
+```bash
+git clone https://github.com/MHakieng/kaliteguvenceproje.git
+cd kaliteguvenceproje
+brew install pyenv
+pyenv install -s 3.12.12
+pyenv exec python scripts/local.py setup
+./.venv/bin/python platform/manage.py load_scenario_catalog
+./.venv/bin/python scripts/local.py start --worker
+```
+
+Ayrı terminalde proje kökünden `./.venv/bin/python scripts/local.py smoke` çalıştırın. İlk platform kullanıcısı için `./.venv/bin/python platform/manage.py createsuperuser` komutunu kullanabilirsiniz.
+
+### Windows
 
 ```powershell
 python scripts/local.py setup
@@ -31,6 +49,20 @@ $python = '.\.venv\Scripts\python.exe'
 Referans SUT test kontrolü için yerel `.env` içinde `LOCAL_TEST_MODE=True` ve `SUT_REFERENCE_TEST_TOKEN` için yerel bir değer tanımlayın. Hedef kaydında yalnız değişken adını saklayın. SUT migration’ları değiştiğinde `setup` tekrar çalıştırılabilir. Ayrı terminalde `& $python scripts/local.py smoke` ile üç HTTP servisini kontrol edin. `Ctrl+C` denetleyicinin başlattığı süreçleri durdurur. Portlar ve ayrıntılı kurulum [README.md](README.md) dosyasında.
 
 ## Testler
+
+macOS:
+
+```bash
+./.venv/bin/python -m pytest -q
+for project in platform sut_reference sut_secondary; do
+    ./.venv/bin/python -m pytest -q -o "pythonpath=$project" --ds=config.settings.test "$project" || break
+    ./.venv/bin/python "$project/manage.py" check || break
+    ./.venv/bin/python "$project/manage.py" makemigrations --check --dry-run || break
+done
+./.venv/bin/ruff check .
+```
+
+Windows:
 
 ```powershell
 & $python -m pytest -q

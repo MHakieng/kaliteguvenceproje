@@ -91,7 +91,7 @@ Karar önceliği kullanıcı kararları, Teknik Mimari V2, Ürün Ana Kapsam V4,
 - [Proje Ana Kapsam V4](docs/product/DataJourney_Proje_Ana_Kapsam_Master_V4.pdf)
 - [Nihai Kapsam V3.1](docs/product/DataJourney_Nihai_Kapsam_Raporu_V3_1.pdf)
 
-## Ekip ve yerel çalışma
+## Ekip çalışması
 
 4–6 haftalık hedef için iş alanları üç kişiye dağıtılır. Platform rolü Django yönetimi, REST ve ekranları üstlenir. Motor rolü adaptörler, worker, oracle ve uçtan uca testleri üstlenir. SUT rolü referans ve ikinci test sistemlerini üstlenir. Ortak görevleri ekip inceler. Görev panosundaki roller kişi adı atanıncaya kadar öneridir.
 
@@ -101,4 +101,4 @@ Karar önceliği kullanıcı kararları, Teknik Mimari V2, Ürün Ana Kapsam V4,
 4. Gerekiyorsa `task/GNNN-kisa-ad` yerel branch’ini kullan. Yalnızca görev kapsamındaki değişiklikleri yerel commit ile kaydet.
 5. Görev sonunda gerçek komut ve sonuçları PROGRESS.md’ye yeni kayıt olarak ekle. Yerel diff ve kanıtları incelemeye sun. İnceleme onayından sonra ekip görev branch’ini yerelde `main` ile birleştirir ve koordinatör görevi `DONE` yapar.
 
-Tüm sürüm kontrolü proje klasöründeki yerel Git deposunda yürütülür.
+Ekip GitHub üzerindeki paylaşılan `main` dalını esas alır. Yerel görev commit’leriyle birlikte TASKS.md ve PROGRESS.md kayıtlarını da paylaşın. macOS kurulum ve test komutları [HANDOVER.md](HANDOVER.md) dosyasındadır.

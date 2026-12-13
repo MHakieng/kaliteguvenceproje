@@ -1,18 +1,18 @@
 # DataJourney — TASKS.md
 
-> **Yerel Git görev yönetimi dosyası (v1.1, 2026-12-10)**
-> **Durum:** Proje için plan hazırlanmıştır; **hiçbir görev tamamlanmış değildir.**
+> **Görev yönetimi dosyası**
+> **Durum:** Güncel görev durumları aşağıdaki durum panosundadır.
 > **Teknoloji:** Django + Django REST Framework + Django Templates/HTML/CSS + gerektiği kadar vanilla JavaScript. React, FastAPI, Pydantic, Celery, Redis, LLM çekirdek teknoloji değildir.
 > **Ekip:** 3 kişi · hedef süre 4–6 hafta · **61 görev: 55 P0, 4 P1, 2 P2.**
 > **Codex'e yalnızca “G004’ü yap” demeden önce bu dosya ile aşağıdaki kaynak dokümanları okutun.**
 
 ## 0. BU DOSYAYI OKUMADAN GÖREVE BAŞLAMA — Repo işleyiş sözleşmesi
 
-`TASKS.md` proje kökündeki resmî görev panosudur. Ekip yerel `main` üzerindeki sürümü esas alır. `PROGRESS.md` yapılan işlerin, kontrollerin ve açık konuların geçmişini tutar.
+`TASKS.md` proje kökündeki resmî görev panosudur. Ekip GitHub’daki paylaşılan `main` dalını esas alır. `PROGRESS.md` yapılan işlerin, kontrollerin ve açık konuların geçmişini tutar.
 
 **Kaynak önceliği:** (1) Kullanıcının son açık kararları, (2) `docs/technical/DataJourney_Django_Teknik_Kapsam_Mimari_V2.pdf`, (3) `docs/product/DataJourney_Proje_Ana_Kapsam_Master_V4.pdf`, (4) `docs/product/DataJourney_Nihai_Kapsam_Raporu_V3_1.pdf`, (5) `TASKS.md` görev uygulama kuralları. Gerçek kapsam veya mimari değişikliği gerekiyorsa kullanıcı kararı alınır.
 
-**Yerel Git kurulumu:** Proje kökündeki yerel depoyu kullan. İlk commit ile görev panosu ve kaynak belgeler erişilebilir olmalıdır. Yalnızca gerçekten gerçekleşen commit, inceleme ve test adımlarını kaydet.
+**Git akışı:** Proje deposunda çalış. Görev tesliminde kodla birlikte görev panosu ve geliştirme günlüğü değişikliklerini paylaş. Yalnızca gerçekten gerçekleşen commit, inceleme ve test adımlarını kaydet.
 
 ### 0.1 Görev yaşam döngüsü
 

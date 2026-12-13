@@ -518,3 +518,7 @@ Kullanıcı `a569c4c8172aadc3898dee943b7ec7878f11e416` teslimini onayladı. G034
 
 - Doğrulama: Odaklı paket 53 geçti. Tam regresyonda kök 2, platform 177, referans SUT 75 ve ikinci SUT 9 olmak üzere 263 pytest geçti. Windows geçici klasör erişimi kısıtlı olduğundan platform için `pytest -q --basetemp=.pytest_cache/g035-final -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff kontrolleri başarılı.
 - Devir: G035 REVIEW, G036 TODO. Yeni ekip üyesi başlangıç için `HANDOVER.md` dosyasını kullanabilir.
+
+## GitHub ekip paylaşımı · 2026-12-14
+
+Kullanıcı mevcut yerel proje geçmişinin GitHub üzerinden paylaşılmasını istedi. macOS klonlama, kurulum ve test komutları HANDOVER.md dosyasına eklendi. Ekip her görevde TASKS.md durumunu ve PROGRESS.md kaydını kodla birlikte paylaşır. G035 incelemede ve G036 sıradadır.
