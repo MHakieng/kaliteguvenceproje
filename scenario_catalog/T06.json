@@ -1,0 +1,51 @@
+{
+  "name": "Cache eski sürümü gösteriyor",
+  "description": "Cache v1 gözlemi yakınsama penceresi içinde ve sonrasında değerlendirilir.",
+  "priority": "P1",
+  "required_mode": "INSTRUMENTED",
+  "definition": {
+    "code": "T06",
+    "requires": [
+      "COMPONENT_OBSERVATION",
+      "CREATE",
+      "EVENT_HOLD",
+      "EVENT_RELEASE",
+      "EVENT_TRACE",
+      "RESET",
+      "UPDATE"
+    ],
+    "steps": [
+      {"action": "RESET"},
+      {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t06@example.test"}},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Synthetic version 2"}},
+      {"action": "HOLD_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "cache", "entity_version": 2},
+      {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
+      {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3200, "poll_interval_ms": 50},
+      {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
+      {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
+      {"action": "RELEASE_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "cache", "entity_version": 2},
+      {"action": "CLEANUP"}
+    ],
+    "policy": {
+      "schema_version": "1.0",
+      "domain": "USER_PROFILE",
+      "components": [
+        "primary",
+        "cache",
+        "search"
+      ],
+      "rules": [
+        {
+          "code": "CONVERGENCE_DEADLINE",
+          "enabled": true,
+          "scope": [
+            "cache"
+          ],
+          "deadline_ms": 3000
+        }
+      ]
+    }
+  }
+}

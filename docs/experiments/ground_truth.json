@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "scenarios": {
+    "T01": {"default": {"rule": "CONVERGENCE_DEADLINE", "statuses": ["PASS"], "evidence": "Primary, cache and search show ACTIVE v1 by the deadline."}},
+    "T02": {"default": {"rule": "CONVERGENCE_DEADLINE", "statuses": ["PASS"], "evidence": "Primary, cache and search show ACTIVE v2 by the deadline."}},
+    "T03": {"default": {"rule": "DELETE_PROPAGATION", "statuses": ["PASS"], "evidence": "Primary is DELETED and no projection remains ACTIVE by the deadline."}},
+    "T04": {"default": {"rule": "CONVERGENCE_DEADLINE", "statuses": ["PENDING", "PASS"], "evidence": "Search v1 is observed within the allowance, then v2 arrives within 3000 ms."}},
+    "T05": {"default": {"rule": "CONVERGENCE_DEADLINE", "statuses": ["FAIL"], "evidence": "Search remains at v1 beyond the 3000 ms update deadline while v2 is still held."}},
+    "T06": {"default": {"rule": "CONVERGENCE_DEADLINE", "statuses": ["PENDING", "FAIL"], "evidence": "Cache v1 is first seen within the allowance and is still visible after the deadline."}},
+    "T07": {"default": {"rule": "DELETE_PROPAGATION", "statuses": ["FAIL"], "evidence": "The search delete delivery was dropped and search still shows ACTIVE after the deadline."}},
+    "T08": {
+      "healthy": {"rule": "NO_RESURRECTION", "statuses": ["PASS"], "evidence": "Search first shows DELETED v3. The delayed v2 update leaves the tombstone intact for the full observation window."},
+      "faulty": {"rule": "NO_RESURRECTION", "statuses": ["FAIL"], "evidence": "Search first shows DELETED v3, then shows ACTIVE v2 after the same delayed update is released."}
+    },
+    "T09": {"faulty": {"rule": "NO_STALE_OVERWRITE", "statuses": ["FAIL"], "evidence": "Search has already exposed v3 when delayed v2 overwrites it."}},
+    "T10": {"default": {"rule": "NO_STALE_OVERWRITE", "statuses": ["PASS"], "evidence": "The same event has two distinct delivery IDs and neither processing attempt regresses the visible version."}},
+    "T11": {"faulty": {"rule": "NO_STALE_OVERWRITE", "statuses": ["FAIL"], "evidence": "A non-idempotent fixture makes the duplicated delivery regress the version after a newer version was observed."}},
+    "T12": {"default": {"rule": "RECOVERY_CONSISTENCY", "statuses": ["PENDING", "PASS"], "evidence": "Search is stale while the delivery has failed and catches up within the recovery deadline after restore and retry."}},
+    "T13": {"default": {"rule": "RECOVERY_CONSISTENCY", "statuses": ["PENDING", "FAIL"], "evidence": "After restore, the pending delivery is dropped and search stays stale through the recovery deadline."}},
+    "T14": {"faulty": {"rule": "DELETE_PROPAGATION", "statuses": ["INCONCLUSIVE"], "evidence": "The search observation is UNAVAILABLE after deletion. An unavailable response cannot prove absence or persistence."}},
+    "T15": {
+      "healthy": {"rule": "NO_STALE_OVERWRITE", "statuses": ["PASS"], "evidence": "Search remains at v3 after the delayed v2 update."},
+      "faulty": {"rule": "NO_STALE_OVERWRITE", "statuses": ["FAIL"], "evidence": "Search regresses from v3 to v2 after the delayed update."}
+    },
+    "T16": {"default": {"rule": "DELETE_PROPAGATION", "statuses": ["PASS"], "evidence": "The member is visible before deletion and publicly ABSENT by the deadline.", "alternatives": {"FAIL": "The member is still publicly ACTIVE after the deadline.", "INCONCLUSIVE": "The public read is unavailable and cannot establish absence."}}}
+  }
+}

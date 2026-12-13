@@ -3,7 +3,11 @@ import re
 from common.adapters.base import Capability
 from django.core.exceptions import ValidationError
 
-from apps.policies.services.validation import COMPONENTS, RULE_TIMING
+from apps.policies.services.validation import (
+    COMPONENTS,
+    RULE_TIMING,
+    validate_policy_definition,
+)
 
 from ..models import SCENARIO_CODES
 
@@ -21,12 +25,20 @@ _ACTION_FIELDS = {
     "CREATE": (("alias",), ("profile",)),
     "UPDATE": (("alias", "profile"), ()),
     "DELETE": (("alias",), ()),
-    "OBSERVE": (("components",), ("alias",)),
+    "OBSERVE": (("components",), ("alias", "window_ms")),
     "WAIT_UNTIL": (("condition",), ("alias", "timeout_ms", "poll_interval_ms")),
     "EVALUATE": (("rules",), ()),
     "CLEANUP": ((), ()),
 }
-_ACTION_FIELDS.update(dict.fromkeys(_DELIVERY_ACTIONS, (("event_type", "consumer"), ("alias",))))
+_ACTION_FIELDS.update(dict.fromkeys(_DELIVERY_ACTIONS, (("event_type", "consumer"), ("alias", "entity_version"))))
+_ACTION_FIELDS["RELEASE_DELIVERY"] = (("event_type", "consumer"), ("alias", "entity_version", "hold_ms"))
+_VARIANT_ACTIONS = {
+    "stale_update_after_delete": "RELEASE_DELIVERY",
+    "ignore_version_on_update": "RELEASE_DELIVERY",
+    "non_idempotent_duplicate": "DUPLICATE_DELIVERY",
+    "observation_connection_failure": "OBSERVE",
+}
+_INTEGER_FIELDS = {"entity_version": 1, "hold_ms": 0, "window_ms": 0, "timeout_ms": 0, "poll_interval_ms": 1}
 
 
 def _choice_list(value, choices, path, *, allow_empty=False):
@@ -46,7 +58,7 @@ def _choice(step, field, choices, path):
 
 
 def validate_scenario_definition(definition):
-    if not isinstance(definition, dict) or definition.keys() - {"code", "requires", "steps"}:
+    if not isinstance(definition, dict) or definition.keys() - {"code", "requires", "steps", "policy", "variants"}:
         raise ValidationError("Scenario definition must be an object with code, requires and steps fields.")
     if definition.get("code") not in SCENARIO_CODES:
         raise ValidationError("Scenario code must be T01 through T16.")
@@ -54,6 +66,8 @@ def validate_scenario_definition(definition):
     steps = definition.get("steps")
     if not isinstance(steps, list) or not steps:
         raise ValidationError("steps must be a non-empty list.")
+    if "policy" in definition:
+        validate_policy_definition(definition["policy"])
     aliases = set()
     for index, step in enumerate(steps):
         path = f"steps[{index}]"
@@ -96,8 +110,25 @@ def validate_scenario_definition(definition):
             _choice_list(step["rules"], RULE_TIMING, f"{path}.rules")
         if action == "WAIT_UNTIL":
             _choice(step, "condition", _CONDITIONS, path)
-            for field, minimum in (("timeout_ms", 0), ("poll_interval_ms", 1)):
-                if field in step and (type(step[field]) is not int or step[field] < minimum):
-                    raise ValidationError(f"{path}.{field} must be an integer >= {minimum} in milliseconds.")
+        for field, minimum in _INTEGER_FIELDS.items():
+            if field in step and (type(step[field]) is not int or step[field] < minimum):
+                raise ValidationError(f"{path}.{field} must be an integer >= {minimum}.")
         if action in {"RESET", "CLEANUP"}:
             aliases.clear()
+
+    if "variants" in definition:
+        variants = definition["variants"]
+        if not isinstance(variants, dict) or not variants or variants.keys() - {"healthy", "faulty"}:
+            raise ValidationError("variants must define healthy or faulty configurations.")
+        for name, variant in variants.items():
+            if name == "healthy" and variant == {}:
+                continue
+            if name != "faulty" or not isinstance(variant, dict) or variant.keys() != {"fixture", "step"}:
+                raise ValidationError(f"variants.{name} has unsupported fields.")
+            fixture, step = variant["fixture"], variant["step"]
+            if (
+                not isinstance(fixture, str) or fixture not in _VARIANT_ACTIONS
+                or type(step) is not int or not 1 <= step <= len(steps)
+                or steps[step - 1]["action"] != _VARIANT_ACTIONS[fixture]
+            ):
+                raise ValidationError(f"variants.{name} must refer to a compatible fixture and step.")

@@ -1,0 +1,51 @@
+{
+  "name": "Sınır içinde gecikme",
+  "description": "Search güncellemesi 500 ms tutulur, ardından süre içinde yakınsar.",
+  "priority": "P0",
+  "required_mode": "INSTRUMENTED",
+  "definition": {
+    "code": "T04",
+    "requires": [
+      "COMPONENT_OBSERVATION",
+      "CREATE",
+      "EVENT_HOLD",
+      "EVENT_RELEASE",
+      "EVENT_TRACE",
+      "RESET",
+      "UPDATE"
+    ],
+    "steps": [
+      {"action": "RESET"},
+      {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t04@example.test"}},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Synthetic version 2"}},
+      {"action": "HOLD_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2},
+      {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
+      {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
+      {"action": "RELEASE_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2, "hold_ms": 500},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
+      {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
+      {"action": "CLEANUP"}
+    ],
+    "policy": {
+      "schema_version": "1.0",
+      "domain": "USER_PROFILE",
+      "components": [
+        "primary",
+        "cache",
+        "search"
+      ],
+      "rules": [
+        {
+          "code": "CONVERGENCE_DEADLINE",
+          "enabled": true,
+          "scope": [
+            "search"
+          ],
+          "deadline_ms": 3000
+        }
+      ]
+    }
+  }
+}

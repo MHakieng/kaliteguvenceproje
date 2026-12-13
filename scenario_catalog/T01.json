@@ -1,0 +1,43 @@
+{
+  "name": "Normal oluşturma",
+  "description": "Yeni profil üç katmana yayılır.",
+  "priority": "P0",
+  "required_mode": "INSTRUMENTED",
+  "definition": {
+    "code": "T01",
+    "requires": [
+      "COMPONENT_OBSERVATION",
+      "CREATE",
+      "RESET"
+    ],
+    "steps": [
+      {"action": "RESET"},
+      {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t01@example.test"}},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
+      {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
+      {"action": "CLEANUP"}
+    ],
+    "policy": {
+      "schema_version": "1.0",
+      "domain": "USER_PROFILE",
+      "components": [
+        "primary",
+        "cache",
+        "search"
+      ],
+      "rules": [
+        {
+          "code": "CONVERGENCE_DEADLINE",
+          "enabled": true,
+          "scope": [
+            "primary",
+            "cache",
+            "search"
+          ],
+          "deadline_ms": 3000
+        }
+      ]
+    }
+  }
+}

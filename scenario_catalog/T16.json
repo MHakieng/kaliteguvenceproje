@@ -1,0 +1,39 @@
+{
+  "name": "İkinci API dış silme gözlemi",
+  "description": "Üye API üzerinden oluşturulur, silinir ve dışarıdan tekrar sorgulanır.",
+  "priority": "P0",
+  "required_mode": "BLACK_BOX",
+  "definition": {
+    "code": "T16",
+    "requires": [
+      "CREATE",
+      "DELETE",
+      "READ"
+    ],
+    "steps": [
+      {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile"}},
+      {"action": "OBSERVE", "components": ["primary"]},
+      {"action": "DELETE", "alias": "u"},
+      {"action": "WAIT_UNTIL", "condition": "ENTITY_ABSENT", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "OBSERVE", "components": ["primary"]},
+      {"action": "EVALUATE", "rules": ["DELETE_PROPAGATION"]}
+    ],
+    "policy": {
+      "schema_version": "1.0",
+      "domain": "USER_PROFILE",
+      "components": [
+        "primary"
+      ],
+      "rules": [
+        {
+          "code": "DELETE_PROPAGATION",
+          "enabled": true,
+          "scope": [
+            "primary"
+          ],
+          "deadline_ms": 3000
+        }
+      ]
+    }
+  }
+}

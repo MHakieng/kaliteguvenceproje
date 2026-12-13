@@ -1,0 +1,60 @@
+{
+  "name": "Silme sonrası yeniden etkinleşme",
+  "description": "v2 bekletilir, v3 silinmesi gözlenir, ardından aynı v2 search üzerinde işlenir.",
+  "priority": "P0",
+  "required_mode": "INSTRUMENTED",
+  "definition": {
+    "code": "T08",
+    "requires": [
+      "COMPONENT_OBSERVATION",
+      "CREATE",
+      "DELETE",
+      "EVENT_HOLD",
+      "EVENT_RELEASE",
+      "EVENT_REORDER",
+      "EVENT_TRACE",
+      "RESET",
+      "UPDATE"
+    ],
+    "steps": [
+      {"action": "RESET"},
+      {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t08@example.test"}},
+      {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Synthetic version 2"}},
+      {"action": "HOLD_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2},
+      {"action": "DELETE", "alias": "u"},
+      {"action": "WAIT_UNTIL", "condition": "SEARCH_DELETED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "OBSERVE", "components": ["search"]},
+      {"action": "RELEASE_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2},
+      {"action": "OBSERVE", "components": ["search"], "window_ms": 3000},
+      {"action": "EVALUATE", "rules": ["NO_RESURRECTION"]},
+      {"action": "CLEANUP"}
+    ],
+    "policy": {
+      "schema_version": "1.0",
+      "domain": "USER_PROFILE",
+      "components": [
+        "primary",
+        "cache",
+        "search"
+      ],
+      "rules": [
+        {
+          "code": "NO_RESURRECTION",
+          "enabled": true,
+          "scope": [
+            "search"
+          ],
+          "observation_window_ms": 3000
+        }
+      ]
+    },
+    "variants": {
+      "healthy": {},
+      "faulty": {
+        "fixture": "stale_update_after_delete",
+        "step": 9
+      }
+    }
+  }
+}

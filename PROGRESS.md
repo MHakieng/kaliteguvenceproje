@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G024 — Beş politika kuralı doğrulaması.
+- Son onaylanan görev: G025 — Senaryo ve revizyon modelleri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G025 — Senaryo ve revizyon modelleri.
+- İnceleme bekleyen: G026 — Hazır test senaryoları.
 - Engel: Yok.
-- Sıradaki uygun görev: G025 onayından sonra G026.
+- Sıradaki uygun görev: G026 onayından sonra G027.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -360,3 +360,19 @@ Kullanıcı `0c192ad1103ed6c9ca3970f6394dc8f038e7ede8` teslimini onayladı. G024
 - `services/snapshot.py` G023 yaklaşımıyla doğrulanmış tanımı ve etkin revizyon işaretçisini aynı transaction içinde saklar. SQLite yazma kilidi sürüm ayrılmadan önce alınır. `scenarios.0001_initial` içindeki UPDATE tetikleyicisi revizyonun yerinde değişmesini engeller. İleride tabloyu yeniden oluşturan bir SQLite migration tetikleyiciyi de yeniden oluşturmalıdır.
 - Doğrulama: Senaryo paketi 21/21. `pytest -q` kökte 2 geçti. Ayrı ayarlarla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 117, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g025` kullanıldı. Toplam 203 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
 - Devir: G025 REVIEW, G026 TODO. Katalog kayıtları tanımlarını `create_revision` ile kaydedebilir. Hedef yetenekleriyle uyumluluk ve çalıştırma sırası G027 ve sonraki görevlere aittir.
+
+
+### G025 inceleme onayı · 2026-12-13
+
+Kullanıcı `a55c011c07a49a15e4300884a5c501b0132d9332` teslimini onayladı. G025 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G026 — T01–T16 katalog seed ve bağımsız beklenen sonuç manifesti
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `scenario_catalog/T01.json`–`T16.json` tanımları Ürün Ana Kapsam V4 ve Django Teknik Mimari V2 matrisine göre hazırlandı. P1 senaryoları T06, T11, T13 ve T15, kalan 12 senaryo P0. Her tanım aksiyon, parametre, yetenek ve dondurulmuş JSON içine alınan politika içerir. T16 yalnız black-box CREATE/READ/DELETE ister.
+- `docs/experiments/ground_truth.json` beklenen karar sırasını ve kanıtı bağımsız olarak tanımlar. T08 aynı v2 hold, v3 delete ve v2 release akışında sağlıklı PASS ve kusurlu FAIL beklentisini korur. Manifest yürütme sonucu içermez ve katalog yükleyicisi manifesti okumaz.
+- `scenarios/services/catalog.py` ve `load_scenario_catalog` komutu mevcut DSL ve politika doğrulamasını kullanarak tüm kataloğu tek transaction içinde yükler. Değişmeyen tanım etkin revizyonu korur. Değişen tanım eskiyi koruyup yeni revizyon oluşturur.
+- Windows komutu `.\.venv\Scripts\python.exe platform/manage.py load_scenario_catalog`. İlk yerel yükleme 16 yeni revizyon oluşturdu. T11 tanımı güncellendikten sonraki yükleme 1 yeni revizyon, hemen sonraki tekrar 0 yeni revizyon üretti. İzole pytest veritabanında temiz yükleme 16, aynı dosyalarla tekrar 0 yeni revizyon üretti.
+- Doğrulama: Senaryo paketi 24/24. `pytest -q` kökte 2 geçti. Ayrı Django ayarlarıyla platformda 120, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g026` kullanıldı. Toplam 206 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Yeni migration yok.
+- Devir: G026 REVIEW, G027 TODO. DSL'de varyantın `step` alanı 1 tabanlıdır. Teslim seçimi `entity_version` ile sabitlenebilir. `hold_ms` tutmanın başlangıcına, `window_ms` gözlem penceresine aittir. T05/T06/T07/T13'te zaman aşımı kanıt toplama ve değerlendirme öncesindeki beklenen kontrol noktasıdır. T11 kusurlu duplicate ve T14 gözlem bağlantı hatası fixture'ları katalogda deklaratiftir. Bunların yürütme bağlantıları ileriki görevlere aittir.
