@@ -35,11 +35,12 @@ def required_capabilities(definition: dict, required_mode: str) -> frozenset[Cap
         if action in DELIVERY_CAPABILITIES:
             required.add(Capability.EVENT_TRACE)
         if action in {"OBSERVE", "WAIT_UNTIL"}:
-            internal = (
-                required_mode == TestScenario.Mode.INSTRUMENTED
-                or any(component != "primary" for component in step.get("components", ()))
-                or (action == "WAIT_UNTIL" and step["condition"] != "ENTITY_ABSENT")
-            )
+            if action == "WAIT_UNTIL":
+                internal = step["condition"] != "ENTITY_ABSENT"
+            else:
+                internal = required_mode == TestScenario.Mode.INSTRUMENTED or any(
+                    component != "primary" for component in step["components"]
+                )
             required.add(Capability.COMPONENT_OBSERVATION if internal else Capability.READ)
         if action == "EVALUATE":
             evaluated.update(step["rules"])

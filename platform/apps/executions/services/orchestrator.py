@@ -1,6 +1,9 @@
+from functools import partial
+
 from common.adapters.base import SKIPPED_UNSUPPORTED_CAPABILITY, Capability
 from common.adapters.mapped import normalize_capabilities
 from common.adapters.registry import AdapterConfig
+from common.clocks import deadline_ns, deadline_reached, monotonic_now_ns
 from common.errors import DataJourneyError, ErrorCode
 from common.http import LocalHTTPClient
 from common.schemas import CorrelationId, RunId
@@ -13,6 +16,7 @@ from apps.targets.models import TestTarget
 
 from ..models import ExecutionState, Observation, RunStep, TestRun
 from .faults import execute_delivery, fault_record
+from .poller import poll_observations, wait_for_time
 from .scheduler import finish_run, renew_lease
 from .step_handlers import StepResult, execute_step, unsupported_reason
 
@@ -22,7 +26,8 @@ def _record_step(step, worker_id, status, correlation_id, result):
     if not renew_lease(step.run_id, worker_id):
         return False
     if status == RunStep.Status.RUNNING:
-        step.started_at = timezone.now()
+        if step.started_at is None:
+            step.started_at = timezone.now()
     else:
         step.finished_at = timezone.now()
     step.status = status
@@ -44,6 +49,12 @@ def _record_step(step, worker_id, status, correlation_id, result):
     return True
 
 
+def _publish_poll(step, worker_id, correlation_id, observations, output):
+    return _record_step(
+        step, worker_id, RunStep.Status.RUNNING, correlation_id, StepResult(output=output, observations=observations)
+    )
+
+
 def _skip_step(step, worker_id, run_id, reason):
     correlation_id = CorrelationId(f"{run_id}:{step.index}")
     result = StepResult(error_code=reason)
@@ -54,6 +65,8 @@ def _skip_step(step, worker_id, run_id, reason):
 
 
 def execute_run(run: TestRun, worker_id: str) -> None:
+    run_started_ns = monotonic_now_ns()
+    run_deadline = deadline_ns(run_started_ns, run.timeout_budget_ms)
     steps = list(run.steps.all())
     run_id = RunId(str(run.pk))
     if not steps or any(step.status != RunStep.Status.PENDING for step in steps):
@@ -73,11 +86,18 @@ def execute_run(run: TestRun, worker_id: str) -> None:
     snapshot = run.target_snapshot
     aliases = {}
     duplicates = {}
+    mutation_times = {}
+    deleted = set()
+    hold_times = {}
+    instrumented = run.mode == TestTarget.Mode.INSTRUMENTED
+
+    def keep_lease():
+        return renew_lease(run.pk, worker_id)
     try:
         config = AdapterConfig(
             snapshot["base_url"], snapshot["endpoint_paths"], snapshot["response_mapping"], snapshot["auth_env_key"],
         )
-        with LocalHTTPClient() as client:
+        with LocalHTTPClient(deadline=run_deadline) as client:
             adapter = registry.build(snapshot["adapter_key"], config, client)
             adapter.healthcheck()
             fault_steps = [step for step in steps if step.action in DELIVERY_CAPABILITIES]
@@ -102,22 +122,59 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                 if not _record_step(step, worker_id, RunStep.Status.RUNNING, correlation_id, StepResult()):
                     return
                 try:
-                    if step.action in DELIVERY_CAPABILITIES:
-                        params = step.input_snapshot
-                        fault = fault_record(step.action, params, run_id, correlation_id)
-                        reason = execute_delivery(adapter, step.action, params, aliases[params["alias"]], fault, duplicates)
-                        result = StepResult(output=fault.ack_json, error_code=reason, fault_action=fault)
+                    params = step.input_snapshot
+                    action = step.action
+                    alias = params.get("alias")
+                    if deadline_reached(run_deadline, monotonic_now_ns()):
+                        result = StepResult(error_code="RUN_TIMEOUT")
+                    elif action == "WAIT_UNTIL" or action == "OBSERVE" and params.get("window_ms"):
+                        polled = poll_observations(
+                            adapter, aliases[alias], params, run_id, policy=run.policy_snapshot,
+                            deleted=alias in deleted, instrumented=instrumented, run_started_ns=run_started_ns,
+                            run_deadline=run_deadline, mutation_ns=mutation_times.get(alias),
+                            publish=partial(_publish_poll, step, worker_id, correlation_id),
+                            keep_lease=keep_lease, request_budget=client.limit_deadline,
+                        )
+                        result = StepResult(output=polled.output, error_code=polled.error_code)
+                    elif action in DELIVERY_CAPABILITIES:
+                        key = alias, params.get("event_type"), params.get("entity_version"), params.get("consumer")
+                        fault = fault_record(action, params, run_id, correlation_id)
+                        if action == "RELEASE_DELIVERY" and params.get("hold_ms"):
+                            started_hold = hold_times.get(key)
+                            if started_hold is None:
+                                raise ValueError("Timed release requires an acknowledged hold.")
+                            release_at = deadline_ns(started_hold, params["hold_ms"])
+                            if not wait_for_time(min(run_deadline, release_at), keep_lease):
+                                return
+                        if deadline_reached(run_deadline, monotonic_now_ns()):
+                            result = StepResult(error_code="RUN_TIMEOUT")
+                        else:
+                            reason = execute_delivery(adapter, action, params, aliases[alias], fault, duplicates)
+                            result = StepResult(output=fault.ack_json, error_code=reason, fault_action=fault)
+                            if not reason and action == "HOLD_DELIVERY":
+                                hold_times[key] = monotonic_now_ns()
+                            if not reason and action == "RESTORE_PROCESSING":
+                                mutation_times[alias] = monotonic_now_ns()
                     else:
                         result = execute_step(
-                            adapter, step.action, step.input_snapshot, aliases, run_id, correlation_id,
-                            instrumented=run.mode == TestTarget.Mode.INSTRUMENTED,
+                            adapter, action, params, aliases, run_id, correlation_id, instrumented=instrumented,
+                            run_started_ns=run_started_ns, deadline=run_deadline,
                         )
-                        if step.action == "RESET":
+                        if not result.error_code and action in {"CREATE", "UPDATE", "DELETE"}:
+                            mutation_times[alias] = monotonic_now_ns()
+                            if action == "DELETE":
+                                deleted.add(alias)
+                        if action == "RESET":
                             duplicates.clear()
+                            mutation_times.clear()
+                            deleted.clear()
+                            hold_times.clear()
                 except DataJourneyError as exc:
                     result = StepResult(error_code=exc.code.value)
                 except (KeyError, TypeError, ValueError):
                     result = StepResult(error_code="INVALID_STEP_INPUT")
+                if not result.error_code and deadline_reached(run_deadline, monotonic_now_ns()):
+                    result.error_code = "RUN_TIMEOUT"
                 status = RunStep.Status.ERROR if result.error_code else RunStep.Status.COMPLETED
                 if result.error_code == SKIPPED_UNSUPPORTED_CAPABILITY:
                     status = RunStep.Status.SKIPPED

@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G032 — Temel test adımlarının yürütülmesi.
+- Son onaylanan görev: G033 — Fault ve sequence adımları.
 - Devam eden: Yok.
-- İnceleme bekleyen: G033 — Fault ve sequence adımları.
+- İnceleme bekleyen: G034 — Polling ve deadline.
 - Engel: Yok.
-- Sıradaki uygun görev: G033 onayından sonra G034.
+- Sıradaki uygun görev: G034 onayından sonra G035.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -485,3 +485,20 @@ Kullanıcı `1cd27413c73e7de1afadb418010a43e511d17707` teslimini onayladı. G032
 - T08 kataloğunda v1 ve v3 projection teslimleri ve bekletilmiş v2 için açık DISPATCH adımları eklendi. Kusurlu varyant v2 DISPATCH adımına bağlanır. Gerçek referans HTTP testinde T08'in olay sırası tek seferlik gözlemlerle çalıştırıldı. Sağlıklı sonuç DELETED/v3, kusurlu sonuç ACTIVE/v2. Tam katalog planındaki WAIT_UNTIL, gözlem penceresi, EVALUATE ve CLEANUP sonraki görevlere aittir. Katalog değişikliği yeniden yüklendiğinde yeni T08 revizyonu oluşur, önceki revizyonlar korunur.
 - Doğrulama: Odaklı paket 67 geçti. Gerçek HTTP testleri DROP, farklı teslim kimliğiyle DUPLICATE, geçici FAILED, RESTORE ve yeniden başarılı teslimi doğruladı. Negatif testler black-box/eksik yetenek ve eşleşmeyen ACK davranışını doğruladı. Tam regresyonda kök 2, platform 161, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 247 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g033 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
 - Devir: G033 REVIEW, G034 TODO. Süreli HOLD ve gözlem pencereleri henüz yürütülmez. Oracle kararı üretilmez. Migration veya bağımlılık değişikliği yok.
+
+
+### G033 inceleme onayı · 2026-12-13
+
+Kullanıcı `4e5c10511ef2b88416ed2c05f610aff1ed5a40a5` teslimini onayladı. G033 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G034 — Polling, gözlem penceresi ve deadline
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `executions/services/poller.py` ve `observation.py` WAIT_UNTIL, süreli OBSERVE ve tek okumaları ortak gözlem yoluna bağlar. Zaman hesabı G005 monotonic yardımcılarıyla yapılır. Gözlem UTC zaman damgasını ve koşu başlangıcından bu yana geçen monotonic milisaniyeyi saklar. Her örnek lease kontrolü altında adım sürerken yazılır.
+- Senaryo timeout'u örnekleme üst sınırıdır. İlgili politika deadline'ı, mutasyon veya restore onayından başlayan ayrı bir sınırdır. İkisi farklıysa gecikmiş örnek kanıt olarak saklanır ve zamanında yakınsama sayılmaz. Çıktı MATCHED, MATCHED_AFTER_DEADLINE, DEADLINE_EXCEEDED, OBSERVATION_UNAVAILABLE veya WINDOW_ELAPSED olabilir. Bu değerler ürün kararları değildir.
+- Senaryo poll aralığı ve OBSERVE penceresi uygulanır. Politika gözlem penceresi daha kısaysa örnekleme o süreyle sınırlanır. Örnekleme adım başına 256 deneme ve koşunun toplam bütçesiyle sınırlıdır. Bütçe bittiğinde yeni HTTP isteği gönderilmez. G005 istemcisi HTTPX faz timeout'larını kalan süreye indirir. Senkron çağrının dönüşü ayrıca kontrol edilir, geç yanıt zamanında kabul edilmez.
+- Süreli RELEASE, HOLD onayından sonra istenen süre dolana veya koşu bütçesi bitene kadar bekler. Bekleme ve polling sırasında lease yenilenir. Timeout gözlemi UNAVAILABLE/UNKNOWN kaydedilir ve ABSENT sayılmaz. Oracle ve cleanup sonraki görevlerdedir.
+- Doğrulama: Odaklı yürütme ve referans HTTP paketi 42/42. Sahte saat testleri zamanında/geç eşleşme, geç gelen yanıt, deadline aşımı, timeout, pencere, koşu bütçesi ve deneme sınırını doğruladı. Gerçek referans HTTP testleri süreli RELEASE ile iki yakınsama sonucunu ve T08'in bekleme/gözlem penceresini doğruladı.
+- Tam regresyonda kök 2, platform 170, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 256 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g034 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G034 REVIEW, G035 TODO. Adımın tamamlanması gözlem sürecinin sonuçlandığını gösterir. Oracle değerlendirmesi, daha sonra kalıcı gözlemler ve zaman bilgilerini kullanmalıdır.

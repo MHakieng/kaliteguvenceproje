@@ -26,7 +26,7 @@ _ACTION_FIELDS = {
     "READ": (("alias",), ()),
     "UPDATE": (("alias", "profile"), ()),
     "DELETE": (("alias",), ()),
-    "OBSERVE": (("components",), ("alias", "window_ms")),
+    "OBSERVE": (("components",), ("alias", "window_ms", "poll_interval_ms")),
     "WAIT_UNTIL": (("condition",), ("alias", "timeout_ms", "poll_interval_ms")),
     "EVALUATE": (("rules",), ()),
     "CLEANUP": ((), ()),

@@ -115,8 +115,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G030](#g030) | Koşu başlatma DRF API, frozen snapshot ve plan kontrolü | P0 | G027, G028, G029 | Motor | `DONE` | main / fd7a022 |
 | [G031](#g031) | Tek worker, lease, hedef kilidi ve worker hatası toparlama | P0 | G029, G030 | Motor | `DONE` | main / 508277a |
 | [G032](#g032) | Orchestrator ve temel CRUD/RESET step handlerları | P0 | G021, G022, G030, G031 | Motor | `DONE` | main / 1cd2741 |
-| [G033](#g033) | Fault/sequence step handlerları ve yetenek güvenliği | P0 | G032, G021 | Motor | `REVIEW` | main |
-| [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `TODO` | — |
+| [G033](#g033) | Fault/sequence step handlerları ve yetenek güvenliği | P0 | G032, G021 | Motor | `DONE` | main / 4e5c105 |
+| [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `REVIEW` | main |
 | [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `TODO` | — |
 | [G036](#g036) | LIFE-Oracle saf çekirdek, verdict modelleri ve aggregation | P0 | G005, G024, G029 | Motor | `TODO` | — |
 | [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Codex (hazırlayan) | G034 | TODO → IN_PROGRESS → REVIEW | main | 256 pytest, sahte saat ve gerçek HTTP ile süreli gözlem doğrulandı. | G035 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G033 | REVIEW → DONE | main / 4e5c105 | Kullanıcı incelemesi onaylandı. | G034 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G033 | TODO → IN_PROGRESS → REVIEW | main | 247 pytest, T08 sağlıklı ve kusurlu HTTP gözlemleri doğrulandı. | G034 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G032 | REVIEW → DONE | main / 1cd2741 | Kullanıcı incelemesi onaylandı. | G033 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G032 | TODO → IN_PROGRESS → REVIEW | main | 241 pytest, worker ile gerçek HTTP CRUD/RESET ve timeout kaydı doğrulandı. | G033 TODO. |

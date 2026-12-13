@@ -24,3 +24,7 @@ def deadline_ns(start_ns: int, timeout_ms: int) -> int:
 
 def deadline_reached(deadline: int, now_ns: int) -> bool:
     return now_ns >= deadline
+
+
+def remaining_seconds(deadline: int, now_ns: int) -> float:
+    return max(0, deadline - now_ns) / 1_000_000_000

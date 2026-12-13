@@ -1,12 +1,9 @@
 from dataclasses import asdict, dataclass, field
 
-from common.clocks import elapsed_ms, monotonic_now_ns, utc_now
 from common.errors import DataJourneyError, ErrorCode
 from common.schemas import (
-    Availability,
     CorrelationId,
     EntityRef,
-    EntityState,
     NormalizedObservation,
     RunId,
 )
@@ -15,9 +12,9 @@ from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
 
 from ..models import FaultAction
 from .faults import DISPATCH_VARIANTS
+from .observation import capture_observations
 
-_SUPPORTED = {"RESET", "CREATE", "READ", "UPDATE", "DELETE", "OBSERVE"}
-_TRANSPORT_ERRORS = {ErrorCode.CONNECTION_ERROR, ErrorCode.TIMEOUT, ErrorCode.OBSERVATION_UNAVAILABLE}
+_SUPPORTED = {"RESET", "CREATE", "READ", "UPDATE", "DELETE", "OBSERVE", "WAIT_UNTIL"}
 
 
 @dataclass
@@ -34,44 +31,19 @@ def unsupported_reason(action: str, params: dict) -> str:
         return "EVALUATION_NOT_IMPLEMENTED"
     if action in DELIVERY_CAPABILITIES:
         fixture = params.get("fixture")
-        if params.get("hold_ms") or fixture is not None and (
+        if fixture is not None and (
             action != "DISPATCH" or fixture not in DISPATCH_VARIANTS
         ):
             return "STEP_NOT_IMPLEMENTED"
         return ""
-    if action not in _SUPPORTED or "fixture" in params or params.get("window_ms"):
+    if action not in _SUPPORTED or "fixture" in params:
         return "STEP_NOT_IMPLEMENTED"
     return ""
 
 
-def _observe(adapter, action, entity, params, run_id, instrumented) -> StepResult:
-    result = StepResult()
-    components = ("primary",) if action == "READ" else params["components"]
-    for component in components:
-        start = monotonic_now_ns()
-        try:
-            if action == "READ" or not instrumented and component == "primary":
-                observed = adapter.read_entity(entity, run_id=run_id)
-            else:
-                observed = adapter.observe_component(entity, component, run_id=run_id)
-        except DataJourneyError as exc:
-            result.error_code = exc.code.value
-            if exc.code not in _TRANSPORT_ERRORS:
-                break
-            observed = NormalizedObservation(
-                run_id, entity.entity_id, component, utc_now(), elapsed_ms(start, monotonic_now_ns()),
-                Availability.UNAVAILABLE, EntityState.UNKNOWN,
-            )
-        result.observations.append(observed)
-        if result.error_code:
-            break
-    result.output["observations"] = len(result.observations)
-    return result
-
-
 def execute_step(
     adapter, action: str, params: dict, aliases: dict[str, EntityRef],
-    run_id: RunId, correlation_id: CorrelationId, *, instrumented: bool,
+    run_id: RunId, correlation_id: CorrelationId, *, instrumented: bool, run_started_ns: int, deadline: int,
 ) -> StepResult:
     if action == "RESET":
         reset = adapter.reset_fixture(run_id)
@@ -85,7 +57,12 @@ def execute_step(
 
     entity = aliases[alias]
     if action in {"READ", "OBSERVE"}:
-        return _observe(adapter, action, entity, params, run_id, instrumented)
+        components = ("primary",) if action == "READ" else params["components"]
+        observations, error = capture_observations(
+            adapter, entity, components, run_id, read=action == "READ" or not instrumented,
+            run_started_ns=run_started_ns, deadline=deadline,
+        )
+        return StepResult({"observations": len(observations)}, observations, error)
     if action == "UPDATE":
         receipt = adapter.update_entity(entity, params["profile"], correlation_id, run_id=run_id)
     elif action == "DELETE":

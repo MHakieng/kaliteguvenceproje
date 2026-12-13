@@ -249,15 +249,18 @@ def _queue_reference_sequence(django_user_model, adapter, definition, *, variant
     ("healthy", EntityState.DELETED, 3),
     ("faulty", EntityState.ACTIVE, 2),
 ])
-def test_worker_runs_t08_sequence_without_polling_or_oracle(live_adapter, django_user_model, variant, final_state, version):
+def test_worker_runs_t08_sequence_with_polling_and_no_oracle(live_adapter, django_user_model, variant, final_state, version):
     t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
-    # Preserve the catalog's mutation/dispatch order and evaluate its two single observations.
+    # Reserve a short sampling window for the integration test.
     fixture_step = t08["variants"]["faulty"]["step"]
     steps = []
     for index, original in enumerate(t08["steps"], start=1):
-        if original["action"] in {"WAIT_UNTIL", "EVALUATE", "CLEANUP"}:
+        if original["action"] in {"EVALUATE", "CLEANUP"}:
             continue
-        steps.append({key: value for key, value in original.items() if key != "window_ms"})
+        step = original.copy()
+        if "window_ms" in step:
+            step.update(window_ms=150, poll_interval_ms=30)
+        steps.append(step)
         if index == fixture_step:
             t08["variants"]["faulty"]["step"] = len(steps)
     t08["steps"] = steps
@@ -266,9 +269,13 @@ def test_worker_runs_t08_sequence_without_polling_or_oracle(live_adapter, django
     run.refresh_from_db()
     assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
     assert set(run.steps.values_list("status", flat=True)) == {RunStep.Status.COMPLETED}
-    assert list(run.observations.order_by("step__index").values_list("state", "entity_version")) == [
-        (EntityState.DELETED, 3), (final_state, version),
-    ]
+    waits = run.steps.filter(action="WAIT_UNTIL")
+    assert [step.output_snapshot["poll_status"] for step in waits] == ["MATCHED", "MATCHED"]
+    before, during_window = run.steps.filter(action="OBSERVE")
+    assert list(before.observations.values_list("state", "entity_version")) == [(EntityState.DELETED, 3)]
+    assert during_window.output_snapshot["poll_status"] == "WINDOW_ELAPSED"
+    assert during_window.observations.count() >= 2
+    assert set(during_window.observations.values_list("state", "entity_version")) == {(final_state, version)}
     hold = run.fault_actions.get(request_json__action="HOLD_DELIVERY")
     release = run.fault_actions.get(request_json__action="RELEASE_DELIVERY")
     dispatch = run.fault_actions.get(request_json__action="DISPATCH", request_json__entity_version=2)
@@ -316,3 +323,40 @@ def test_worker_records_drop_duplicate_and_temporary_failure_recovery(live_adapt
     copy = run.fault_actions.get(request_json__action="DUPLICATE_DELIVERY")
     assert copy.ack_json["delivery_id"] == attempts[2].ack_json["delivery_id"]
     assert copy.request_json["delivery_id"] == attempts[1].ack_json["delivery_id"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("deadline_ms", "status"), [(1000, "MATCHED"), (20, "MATCHED_AFTER_DEADLINE")])
+def test_worker_classifies_convergence_after_timed_release(live_adapter, django_user_model, deadline_ms, status):
+    def delivery(action, **params):
+        return {"action": action, "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2, **params}
+
+    definition = {
+        "code": "T04",
+        "policy": {
+            "schema_version": "1.0", "domain": "USER_PROFILE", "components": ["search"],
+            "rules": [{"code": "CONVERGENCE_DEADLINE", "enabled": True, "deadline_ms": deadline_ms}],
+        },
+        "steps": [
+            {"action": "RESET"},
+            {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic", "email_fake": "time@example.test"}},
+            {"action": "DISPATCH", "event_type": "USER_CREATED", "consumer": "search", "entity_version": 1},
+            {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Synthetic v2"}},
+            delivery("HOLD_DELIVERY"),
+            {"action": "OBSERVE", "components": ["search"]},
+            delivery("RELEASE_DELIVERY", hold_ms=100),
+            delivery("DISPATCH"),
+            {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 500, "poll_interval_ms": 25},
+        ],
+    }
+    run = _queue_reference_sequence(django_user_model, live_adapter, definition)
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
+    waiting = run.steps.get(action="WAIT_UNTIL")
+    assert waiting.output_snapshot["poll_status"] == status
+    assert waiting.observations.get().entity_version == 2
+    assert run.steps.get(action="OBSERVE").observations.get().entity_version == 1
+    hold = run.fault_actions.get(request_json__action="HOLD_DELIVERY")
+    release = run.fault_actions.get(request_json__action="RELEASE_DELIVERY")
+    assert (release.released_at - hold.applied_at).total_seconds() >= 0.1
