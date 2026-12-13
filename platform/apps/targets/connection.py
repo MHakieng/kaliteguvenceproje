@@ -1,4 +1,5 @@
 from common.adapters.mapped import MappedHTTPAdapter
+from common.adapters.reference import ReferenceAdapter
 from common.adapters.registry import AdapterConfig, AdapterRegistry
 from common.clocks import utc_now
 from common.errors import DataJourneyError
@@ -13,7 +14,7 @@ from .validators import (
     validate_response_mapping,
 )
 
-registry = AdapterRegistry({"mapped-http": MappedHTTPAdapter})
+registry = AdapterRegistry({"mapped-http": MappedHTTPAdapter, "reference": ReferenceAdapter})
 
 
 def check_target(target: TestTarget) -> dict | None:
@@ -44,7 +45,8 @@ def check_target(target: TestTarget) -> dict | None:
             target=target,
             capabilities_json={"capabilities": capabilities},
             source=(
-                TargetCapabilitySnapshot.Source.MIXED if "capabilities" in target.endpoint_paths
+                TargetCapabilitySnapshot.Source.DISCOVERED if target.adapter_key == "reference"
+                else TargetCapabilitySnapshot.Source.MIXED if "capabilities" in target.endpoint_paths
                 else TargetCapabilitySnapshot.Source.MANUAL
             ),
             is_valid=error is None,

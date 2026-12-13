@@ -27,7 +27,7 @@ _OPERATIONS = {
 }
 
 
-def _json_object(response: httpx.Response) -> dict:
+def json_object(response: httpx.Response) -> dict:
     try:
         value = response.json()
     except ValueError:
@@ -102,21 +102,21 @@ class MappedHTTPAdapter:
             raise DataJourneyError(ErrorCode.INVALID_RESPONSE, "Invalid entity version.")
         return version
 
-    def create_entity(self, payload: Mapping[str, object], correlation_id: CorrelationId) -> EntityRef:
-        data = _json_object(self._operation("create", payload=dict(payload), correlation_id=correlation_id))
+    def create_entity(self, payload: Mapping[str, object], correlation_id: CorrelationId, *, run_id: RunId | None = None) -> EntityRef:
+        data = json_object(self._operation("create", payload=dict(payload), correlation_id=correlation_id))
         entity_id = data.get(self._config.response_mapping["entity_id"])
         if not isinstance(entity_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", entity_id):
             raise DataJourneyError(ErrorCode.INVALID_RESPONSE, "Missing or invalid entity ID.")
         return EntityRef(EntityId(entity_id), self._version(data))
 
-    def update_entity(self, entity: EntityRef, payload: Mapping[str, object], correlation_id: CorrelationId):
+    def update_entity(self, entity: EntityRef, payload: Mapping[str, object], correlation_id: CorrelationId, *, run_id: RunId | None = None):
         response = self._operation("update", entity=entity, payload=dict(payload), correlation_id=correlation_id)
         version = None
         if "entity_version" in self._config.response_mapping and response.content:
-            version = self._version(_json_object(response))
+            version = self._version(json_object(response))
         return OperationReceipt(EntityRef(entity.entity_id, version), response.status_code)
 
-    def delete_entity(self, entity: EntityRef, correlation_id: CorrelationId):
+    def delete_entity(self, entity: EntityRef, correlation_id: CorrelationId, *, run_id: RunId | None = None):
         response = self._operation("delete", entity=entity, correlation_id=correlation_id)
         return OperationReceipt(EntityRef(entity.entity_id), response.status_code)
 
@@ -126,7 +126,7 @@ class MappedHTTPAdapter:
         if response.status_code == 404:
             state, version = EntityState.ABSENT, None
         else:
-            data = _json_object(response)
+            data = json_object(response)
             try:
                 state = EntityState(data.get(self._config.response_mapping["state"]))
             except ValueError:
@@ -153,7 +153,7 @@ class MappedHTTPAdapter:
         path = self._config.endpoint_paths.get("capabilities")
         if path is None:
             return available
-        advertised = normalize_capabilities(_json_object(self._request("GET", path)))
+        advertised = normalize_capabilities(json_object(self._request("GET", path)))
         return CapabilitySet(available.supported & advertised.supported)
 
     def reset_fixture(self, run_id: RunId):

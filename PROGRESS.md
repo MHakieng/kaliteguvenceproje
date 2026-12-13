@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G019 — Hedef kaydı ve URL doğrulaması.
+- Son onaylanan görev: G020 — Ortak API adapter altyapısı.
 - Devam eden: Yok.
-- İnceleme bekleyen: G020 — Ortak API adapter altyapısı.
+- İnceleme bekleyen: G021 — Referans SUT adapterı.
 - Engel: Yok.
-- Sıradaki uygun görev: G020 onayından sonra G021.
+- Sıradaki uygun görev: G021 onayından sonra G022.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -284,3 +284,18 @@ Kullanıcı `838c9dcfe15501141bb0a2f09c2ea075cdd8b596` teslimini onayladı. G019
 - `targets.0002_target_response_mapping` yerel platform veritabanına başarıyla uygulandı. Eşleme üst düzey JSON alanları içindir. `mapped-http` için kimlik bilgisi, fault ve olay izleme desteği özel adapter görevlerine bırakıldı.
 - Doğrulama: `pytest -q` kökte 2 geçti. Ayrı proje ayarlarıyla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 72, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçirdi. Toplam 158 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, `ruff check .` ve `git diff --check` başarılı.
 - Devir: G020 REVIEW, G021 TODO. Referans adapterını mevcut protokol ve registry üzerinden ekle. Yetenek kapsamı dışındaki adımlar `SKIPPED_UNSUPPORTED_CAPABILITY` gerekçesini kullanabilir.
+
+
+### G020 inceleme onayı · 2026-12-13
+
+Kullanıcı `79023c41e1c28d8cf5d6b467dc7df38d9705dbc9` teslimini onayladı. G020 `REVIEW → DONE` durumuna geçirildi.
+
+## G021 — Referans SUT adapterı ve gözlem/fault mapping
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/common/adapters/reference.py` ortak adapter protokolünü uygular. Platform hedef kontrolü adapterı `reference` anahtarıyla seçer. Yerel referans portu ve G005 istemcisi kullanılır. Test kontrol token’ı hedefin `auth_env_key` referansından, bu alan boşsa `SUT_REFERENCE_TEST_TOKEN` ortam değişkeninden çözülür. Yetkisiz veya desteklenmeyen test işlemi için ilgili hook çağrılmaz.
+- CRUD mutasyonları `run_id` ve korelasyon başlıklarını taşır. State yanıtı primary, cache ve search gözlemlerine dönüştürülür. Örnek gözlem alanları `{"component":"cache","availability":"AVAILABLE","state":"ABSENT","entity_version":null}`. Erişilemeyen bileşen `UNAVAILABLE/UNKNOWN` kalır. Events mapping olay ve teslim kimliklerini ayrı tutar, istenirse korelasyonla filtreler.
+- Koşuya özel reset, sıralı/seçili dispatch, HOLD, RELEASE, DROP, DUPLICATE, geçici hata ve RESTORE mevcut referans uçlarına eşlendi. Dispatch ayrıca sunucunun bildirdiği consumer varyantını kabul eder. İkinci adapter ve yürütme motoru G021 kapsamı dışındadır. Migration yok.
+- Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 78, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçti. Toplam 164. İlk platform çalıştırması Windows geçici klasörüne erişimde durdu. `--basetemp=.pytest_cache/g021` ile tekrar geçti.
+- Gerçek loopback HTTP testi ayrı Django WSGI sürecinde ve üç bellek içi SQLite veritabanında çalıştı. CRUD, yetenek tespiti, olay kimlikleri, HOLD/RELEASE/DUPLICATE/DROP, geçici hata ve başarılı yeniden teslim, v3–v2 ters sıra ve reset doğrulandı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
+- Devir: G021 REVIEW, G022 TODO. Referans CRUD mutasyonlarında koşu UUID’sini `run_id` olarak ver.

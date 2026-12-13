@@ -127,7 +127,7 @@ def test_configured_nondefault_port_and_model_validation(owner_client, monkeypat
 @pytest.mark.parametrize(("adapter_key", "fails", "error"), [
     ("mapped-http", False, None),
     ("mapped-http", True, "CONNECTION_ERROR"),
-    ("reference", False, "UNSUPPORTED_CAPABILITY"),
+    ("unregistered", False, "UNSUPPORTED_CAPABILITY"),
 ])
 def test_target_check_persists_status_and_normalized_snapshot(owner_client, monkeypatch, adapter_key, fails, error):
     import httpx
