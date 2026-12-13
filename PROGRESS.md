@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G025 — Senaryo ve revizyon modelleri.
+- Son onaylanan görev: G026 — Hazır test senaryoları.
 - Devam eden: Yok.
-- İnceleme bekleyen: G026 — Hazır test senaryoları.
+- İnceleme bekleyen: G027 — Senaryo planlama ve capability kontrolü.
 - Engel: Yok.
-- Sıradaki uygun görev: G026 onayından sonra G027.
+- Sıradaki uygun görev: G027 onayından sonra G028.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -376,3 +376,18 @@ Kullanıcı `a55c011c07a49a15e4300884a5c501b0132d9332` teslimini onayladı. G025
 - Windows komutu `.\.venv\Scripts\python.exe platform/manage.py load_scenario_catalog`. İlk yerel yükleme 16 yeni revizyon oluşturdu. T11 tanımı güncellendikten sonraki yükleme 1 yeni revizyon, hemen sonraki tekrar 0 yeni revizyon üretti. İzole pytest veritabanında temiz yükleme 16, aynı dosyalarla tekrar 0 yeni revizyon üretti.
 - Doğrulama: Senaryo paketi 24/24. `pytest -q` kökte 2 geçti. Ayrı Django ayarlarıyla platformda 120, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g026` kullanıldı. Toplam 206 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Yeni migration yok.
 - Devir: G026 REVIEW, G027 TODO. DSL'de varyantın `step` alanı 1 tabanlıdır. Teslim seçimi `entity_version` ile sabitlenebilir. `hold_ms` tutmanın başlangıcına, `window_ms` gözlem penceresine aittir. T05/T06/T07/T13'te zaman aşımı kanıt toplama ve değerlendirme öncesindeki beklenen kontrol noktasıdır. T11 kusurlu duplicate ve T14 gözlem bağlantı hatası fixture'ları katalogda deklaratiftir. Bunların yürütme bağlantıları ileriki görevlere aittir.
+
+
+### G026 inceleme onayı · 2026-12-13
+
+Kullanıcı `2975886d07af59d4fe60d2c30ea1c492381197bf` teslimini onayladı. G026 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G027 — Senaryo planlama ve capability kontrolü
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/apps/scenarios/services/planning.py` doğrulanmış DSL adımlarını sırayla kopyalar, örtük alias ve teslim sürümü seçimlerini çözer, seçili fixture'ı ilgili adıma bağlar. Geçersiz alias yaşam döngüsü, eksik önceki olay, belirsiz teslim seçimi, gerekli önceki teslim durumu ve değerlendirme öncesi gözlem adımı eksikliği hata üretir.
+- `services/capabilities.py` açık gereksinimleri, adımlardan çıkan gereksinimleri ve değerlendirilen etkin politika kurallarının yeteneklerini birleştirir. Mod veya yetenek uyumsuzluğunda `SKIPPED_UNSUPPORTED_CAPABILITY` ve varsa eksik yetenek listesi döner. Keşif bilgisi yoksa `BLOCKED / TARGET_CAPABILITIES_UNAVAILABLE` döner. Bunlar ürün verdict'i değildir.
+- T08 referans hedefinde READY, ikinci hedefte SKIPPED. T16 ikinci hedefte READY. Mevcut 16 katalog senaryosunun her biri uygun hedef için sembolik plan üretti. Planlayıcı HTTP çağrısı yapmaz. Çağıran taraf seçili hedefin modunu ve doğrulanmış `CapabilitySet` bilgisini verir. Plan READY olduğunda çalışma zamanı gözlemleri ve fixture uygulaması yürütme görevlerinin sorumluluğundadır.
+- Doğrulama: Senaryo paketi 34/34. `pytest -q` kökte 2 geçti. Ayrı Django ayarlarıyla platformda 130, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g027` kullanıldı. Toplam 216 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G027 REVIEW, G028 TODO. API, yetenek eksikliği ile yetenek keşfinin kullanılamamasını ayrı sonuçlar olarak gösterebilir.
