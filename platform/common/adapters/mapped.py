@@ -48,11 +48,14 @@ def normalize_capabilities(payload: dict) -> CapabilitySet:
 class MappedHTTPAdapter:
     """Basic black-box adapter driven by paths and top-level JSON field names."""
 
-    def __init__(self, config: AdapterConfig, client: LocalHTTPClient):
+    def __init__(
+        self, config: AdapterConfig, client: LocalHTTPClient, *, request_mapping: Mapping[str, str] | None = None
+    ):
         if config.auth_env_key:
             raise DataJourneyError(ErrorCode.UNSUPPORTED_CAPABILITY, "This adapter does not implement target credentials.")
         self._config = config
         self._client = client
+        self._request_mapping = dict(request_mapping or {})
 
     def _request(self, method, path, *, payload=None, correlation_id=None, allow_absent=False):
         if not path.startswith("/") or path.startswith("//") or "{" in path or "}" in path:
@@ -95,6 +98,12 @@ class MappedHTTPAdapter:
                 raise DataJourneyError(ErrorCode.INVALID_RESPONSE, "Invalid entity endpoint template.") from None
         return self._request(method, path, payload=payload, correlation_id=correlation_id, allow_absent=name == "read")
 
+    def _request_payload(self, payload: Mapping[str, object]) -> dict[str, object]:
+        mapped = {self._request_mapping.get(key, key): value for key, value in payload.items()}
+        if len(mapped) != len(payload):
+            raise DataJourneyError(ErrorCode.INVALID_RESPONSE, "Duplicate mapped request fields.")
+        return mapped
+
     def _version(self, payload):
         field = self._config.response_mapping.get("entity_version")
         version = payload.get(field) if field else None
@@ -103,14 +112,14 @@ class MappedHTTPAdapter:
         return version
 
     def create_entity(self, payload: Mapping[str, object], correlation_id: CorrelationId, *, run_id: RunId | None = None) -> EntityRef:
-        data = json_object(self._operation("create", payload=dict(payload), correlation_id=correlation_id))
+        data = json_object(self._operation("create", payload=self._request_payload(payload), correlation_id=correlation_id))
         entity_id = data.get(self._config.response_mapping["entity_id"])
         if not isinstance(entity_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", entity_id):
             raise DataJourneyError(ErrorCode.INVALID_RESPONSE, "Missing or invalid entity ID.")
         return EntityRef(EntityId(entity_id), self._version(data))
 
     def update_entity(self, entity: EntityRef, payload: Mapping[str, object], correlation_id: CorrelationId, *, run_id: RunId | None = None):
-        response = self._operation("update", entity=entity, payload=dict(payload), correlation_id=correlation_id)
+        response = self._operation("update", entity=entity, payload=self._request_payload(payload), correlation_id=correlation_id)
         version = None
         if "entity_version" in self._config.response_mapping and response.content:
             version = self._version(json_object(response))

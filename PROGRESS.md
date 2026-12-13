@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G020 — Ortak API adapter altyapısı.
+- Son onaylanan görev: G021 — Referans SUT adapterı.
 - Devam eden: Yok.
-- İnceleme bekleyen: G021 — Referans SUT adapterı.
+- İnceleme bekleyen: G022 — İkinci SUT adapterı.
 - Engel: Yok.
-- Sıradaki uygun görev: G021 onayından sonra G022.
+- Sıradaki uygun görev: G022 onayından sonra G023.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -299,3 +299,18 @@ Kullanıcı `79023c41e1c28d8cf5d6b467dc7df38d9705dbc9` teslimini onayladı. G020
 - Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 78, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçti. Toplam 164. İlk platform çalıştırması Windows geçici klasörüne erişimde durdu. `--basetemp=.pytest_cache/g021` ile tekrar geçti.
 - Gerçek loopback HTTP testi ayrı Django WSGI sürecinde ve üç bellek içi SQLite veritabanında çalıştı. CRUD, yetenek tespiti, olay kimlikleri, HOLD/RELEASE/DUPLICATE/DROP, geçici hata ve başarılı yeniden teslim, v3–v2 ters sıra ve reset doğrulandı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
 - Devir: G021 REVIEW, G022 TODO. Referans CRUD mutasyonlarında koşu UUID’sini `run_id` olarak ver.
+
+
+### G021 inceleme onayı · 2026-12-13
+
+Kullanıcı `d5421a3f6a7fc60d5bfc5e7615a93373caf5a322` teslimini onayladı. G021 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G022 — İkinci SUT adapterı ve black-box özellik sınırı
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/common/adapters/secondary.py` mevcut `MappedHTTPAdapter` için ikinci SUT varsayılanlarını sağlar. Registry hedefi `secondary` anahtarıyla seçer. `/v2/members/` CRUD yolları, `memberId` ve `accountStatus` eşlemesi hedef ayarlarından özelleştirilebilir. Yazma isteklerindeki `display_name` alanı `fullName` olarak gönderilir.
+- Bildirilen yetenekler CREATE, READ, UPDATE ve DELETE. Yalnız dışarıdan görülen primary gözlemi vardır. Silmeden sonraki 404, AVAILABLE/ABSENT üretir. Sürüm kanıtı bulunmadığından `entity_version` boş kalır. Fault, olay izi, reset ve iç bileşen istekleri UNSUPPORTED_CAPABILITY kodu ve SKIPPED_UNSUPPORTED_CAPABILITY gerekçesi taşır.
+- `platform/tests/integration/test_secondary_adapter.py`, ayrı süreçte ve bellek içi SQLite ile gerçek yerel HTTP üzerinden hedef kontrolü, CRUD, değişen üye adı ve desteklenmeyen işlemleri doğruladı.
+- Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 79, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçti. Platform çalıştırmasında `--basetemp=.pytest_cache/g022` kullanıldı. Toplam 165 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G022 REVIEW, G023 TODO. İkinci SUT senaryoları için yetenek kümesini dikkate al.

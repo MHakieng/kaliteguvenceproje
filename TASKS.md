@@ -103,8 +103,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G018](#g018) | Platform Django app başlangıcı ve oturum yetkileri | P0 | G003, G005 | Platform | `DONE` | main / 1dba9e4 |
 | [G019](#g019) | Target modeli, kayıt API’si ve hedef URL validasyonu | P0 | G018 | Platform | `DONE` | main / 838c9dc |
 | [G020](#g020) | TargetAdapter protokolü, HTTP ve capability normalizasyonu | P0 | G005, G019 | Motor | `DONE` | main / 79023c4 |
-| [G021](#g021) | Referans SUT adapterı ve gözlem/fault mapping | P0 | G016, G020 | Motor | `REVIEW` | main |
-| [G022](#g022) | İkinci SUT adapterı ve black-box özellik sınırı | P0 | G017, G020 | Motor | `TODO` | — |
+| [G021](#g021) | Referans SUT adapterı ve gözlem/fault mapping | P0 | G016, G020 | Motor | `DONE` | main / d5421a3 |
+| [G022](#g022) | İkinci SUT adapterı ve black-box özellik sınırı | P0 | G017, G020 | Motor | `REVIEW` | main |
 | [G023](#g023) | LifecyclePolicy ve değiştirilemez revizyon modeli | P0 | G018 | Platform | `TODO` | — |
 | [G024](#g024) | Beş politika kuralı doğrulaması ve DRF/form girişi | P0 | G023, G005 | Platform | `TODO` | — |
 | [G025](#g025) | Senaryo/revizyon ORM ve güvenli DSL validasyonu | P0 | G018, G005 | Motor | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Codex (hazırlayan) | G022 | TODO → IN_PROGRESS → REVIEW | main | 165 pytest, ikinci SUT gerçek HTTP CRUD ve black-box sınırları doğrulandı. | G023 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G021 | REVIEW → DONE | main / d5421a3 | Kullanıcı incelemesi onaylandı. | G022 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G021 | TODO → IN_PROGRESS → REVIEW | main | 164 pytest, gerçek yerel HTTP ve capability kontrolleri doğrulandı. | G022 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G020 | REVIEW → DONE | main / 79023c4 | Kullanıcı incelemesi onaylandı. | G021 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G020 | IN_PROGRESS → REVIEW | main | 158 pytest, adapter sözleşmesi ve hedef bağlantı kontrolü doğrulandı. | G021 TODO. |

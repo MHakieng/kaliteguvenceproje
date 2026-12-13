@@ -1,6 +1,7 @@
 from common.adapters.mapped import MappedHTTPAdapter
 from common.adapters.reference import ReferenceAdapter
 from common.adapters.registry import AdapterConfig, AdapterRegistry
+from common.adapters.secondary import build_secondary_adapter
 from common.clocks import utc_now
 from common.errors import DataJourneyError
 from common.http import LocalHTTPClient
@@ -14,7 +15,11 @@ from .validators import (
     validate_response_mapping,
 )
 
-registry = AdapterRegistry({"mapped-http": MappedHTTPAdapter, "reference": ReferenceAdapter})
+registry = AdapterRegistry({
+    "mapped-http": MappedHTTPAdapter,
+    "reference": ReferenceAdapter,
+    "secondary": build_secondary_adapter,
+})
 
 
 def check_target(target: TestTarget) -> dict | None:
