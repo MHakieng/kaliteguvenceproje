@@ -16,7 +16,7 @@ from apps.executions.models import (
     RunStep,
 )
 from apps.executions.models import TestRun as Run
-from apps.executions.services.scheduler import claim_next_run, close_unexecuted_run
+from apps.executions.services.scheduler import claim_next_run, finish_run
 from apps.policies.models import LifecyclePolicy
 from apps.policies.services.snapshot import create_revision as create_policy_revision
 from apps.scenarios.models import TestScenario as Scenario
@@ -52,7 +52,10 @@ def run(django_user_model):
     return Run.objects.create(
         target=target, policy_revision=policy_revision, scenario_revision=scenario_revision, requested_by=owner,
         mode=target.mode, environment_label=target.environment_label, requested_seed=42, timeout_budget_ms=5000,
-        target_snapshot={"base_url": target.base_url, "adapter_key": target.adapter_key},
+        target_snapshot={
+            "base_url": target.base_url, "adapter_key": target.adapter_key,
+            "endpoint_paths": {}, "response_mapping": {}, "auth_env_key": "",
+        },
         target_capability_snapshot={"capabilities": ["CREATE", "READ", "DELETE"]},
         policy_snapshot=policy_revision.definition_json, scenario_snapshot=scenario_revision.definition_json,
     )
@@ -170,8 +173,8 @@ def test_concurrent_claims_cannot_overlap_on_the_same_target(run):
     run.refresh_from_db()
     next_run.refresh_from_db()
     assert run.execution_state == ExecutionState.PREPARING and next_run.execution_state == ExecutionState.QUEUED
-    assert not close_unexecuted_run(run.pk, "different-worker")
-    assert close_unexecuted_run(run.pk, run.lease.worker_id)
+    assert not finish_run(run.pk, "different-worker")
+    assert finish_run(run.pk, run.lease.worker_id, reason="TEST_ABORT")
     assert claim_next_run("new-worker")[0].pk == next_run.pk
 
 
@@ -181,7 +184,7 @@ def test_expired_lease_is_recovered_without_replaying_interrupted_run(run):
     assert claimed.pk == run.pk and recovered == 0
     now = timezone.now()
     RunLease.objects.filter(run=run).update(leased_at=now - timedelta(seconds=40), expires_at=now - timedelta(seconds=1))
-    assert not close_unexecuted_run(run.pk, "old-worker")
+    assert not finish_run(run.pk, "old-worker")
     claimed, recovered = claim_next_run("replacement")
     run.refresh_from_db()
     assert claimed.pk == next_run.pk and recovered == 1
@@ -189,15 +192,19 @@ def test_expired_lease_is_recovered_without_replaying_interrupted_run(run):
     assert run.test_outcome is None and run.finished_at and not RunLease.objects.filter(run=run).exists()
 
 
-def test_worker_once_claims_without_marking_scenario_success(run):
-    RunStep.objects.create(run=run, index=0, action="CREATE")
+def test_worker_once_marks_unimplemented_evaluation_without_making_http_requests(run, monkeypatch):
+    def unexpected_http(*args, **kwargs):
+        pytest.fail("Unsupported plan must not contact the target.")
+
+    monkeypatch.setattr("common.http.LocalHTTPClient.request", unexpected_http)
+    RunStep.objects.create(run=run, index=0, action="EVALUATE")
     output = StringIO()
     call_command("run_test_worker", "--once", stdout=output)
     run.refresh_from_db()
     assert f"Run {run.pk}: PREPARING" in output.getvalue()
-    assert "ERROR (EXECUTION_NOT_IMPLEMENTED)" in output.getvalue()
+    assert "ERROR (EVALUATION_NOT_IMPLEMENTED)" in output.getvalue()
     assert run.execution_state == ExecutionState.ERROR and run.test_outcome is None
-    assert run.steps.get().status == RunStep.Status.PENDING
+    assert run.steps.get().status == RunStep.Status.SKIPPED
     assert not RunLease.objects.filter(run=run).exists()
 
 
@@ -215,3 +222,36 @@ def test_worker_file_lock_excludes_a_second_worker_and_can_be_reopened(monkeypat
         pytest.fail("Second worker acquired the lock.")
     with run_test_worker.worker_lock():
         assert (tmp_path / "worker.sqlite3-worker.lock").exists()
+
+
+def test_read_timeout_records_unavailable_and_keeps_product_verdict_empty(run, monkeypatch):
+    from apps.executions.services.orchestrator import execute_run
+    from common.errors import DataJourneyError, ErrorCode
+    from common.schemas import EntityId, EntityRef
+
+    class OfflineReader:
+        def healthcheck(self):
+            pass
+
+        def create_entity(self, payload, correlation_id, *, run_id):
+            return EntityRef(EntityId("external-id"))
+
+        def read_entity(self, entity, *, run_id):
+            raise DataJourneyError(ErrorCode.TIMEOUT, "private wire details")
+
+    monkeypatch.setattr("apps.executions.services.orchestrator.registry.build", lambda *args: OfflineReader())
+    RunStep.objects.create(run=run, index=0, action="CREATE", input_snapshot={"alias": "u"})
+    read = RunStep.objects.create(run=run, index=1, action="READ", input_snapshot={"alias": "u"})
+    remaining = RunStep.objects.create(run=run, index=2, action="DELETE", input_snapshot={"alias": "u"})
+
+    claimed, _ = claim_next_run("worker")
+    execute_run(claimed, "worker")
+    run.refresh_from_db()
+    read.refresh_from_db()
+    remaining.refresh_from_db()
+    assert run.execution_state == ExecutionState.ERROR and run.test_outcome is None
+    assert run.terminal_reason == read.error_code == "TIMEOUT"
+    assert read.status == RunStep.Status.ERROR and remaining.status == RunStep.Status.PENDING
+    observation = run.observations.get()
+    assert (observation.availability, observation.state) == (Availability.UNAVAILABLE, EntityState.UNKNOWN)
+    assert "private wire details" not in str(read.output_snapshot)

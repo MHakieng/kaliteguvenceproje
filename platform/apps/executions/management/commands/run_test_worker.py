@@ -8,7 +8,8 @@ from uuid import uuid4
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from ...services.scheduler import claim_next_run, close_unexecuted_run
+from ...services.orchestrator import execute_run
+from ...services.scheduler import claim_next_run
 
 
 @contextmanager
@@ -54,8 +55,10 @@ class Command(BaseCommand):
                         self.stdout.write(f"Recovered {expired} expired run lease(s).")
                     if run is not None:
                         self.stdout.write(f"Run {run.pk}: PREPARING")
-                        if close_unexecuted_run(run.pk, worker_id):
-                            self.stdout.write(f"Run {run.pk}: ERROR (EXECUTION_NOT_IMPLEMENTED)")
+                        execute_run(run, worker_id)
+                        run.refresh_from_db()
+                        reason = f" ({run.terminal_reason})" if run.terminal_reason else ""
+                        self.stdout.write(f"Run {run.pk}: {run.execution_state}{reason}")
                     elif options["once"]:
                         self.stdout.write("No run claimed.")
                     if options["once"]:

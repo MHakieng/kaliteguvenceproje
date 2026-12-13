@@ -35,15 +35,24 @@ def claim_next_run(worker_id: str) -> tuple[TestRun | None, int]:
     return run, expired
 
 
+def renew_lease(run_id, worker_id: str) -> bool:
+    now = timezone.now()
+    return bool(RunLease.objects.filter(
+        run_id=run_id, worker_id=worker_id, expires_at__gt=now, run__execution_state__in=_ACTIVE_STATES,
+    ).update(
+        expires_at=now + _LEASE_DURATION
+    ))
+
+
 @transaction.atomic
-def close_unexecuted_run(run_id, worker_id: str) -> bool:
+def finish_run(run_id, worker_id: str, *, reason: str = "") -> bool:
     now = timezone.now()
     updated = TestRun.objects.filter(
-        pk=run_id, execution_state=ExecutionState.PREPARING,
+        pk=run_id, execution_state__in=_ACTIVE_STATES,
         lease__worker_id=worker_id, lease__expires_at__gt=now,
     ).update(
-        execution_state=ExecutionState.ERROR, finished_at=now,
-        terminal_reason="EXECUTION_NOT_IMPLEMENTED", test_outcome=None,
+        execution_state=ExecutionState.ERROR if reason else ExecutionState.COMPLETED,
+        finished_at=now, terminal_reason=reason, test_outcome=None,
     )
     if updated:
         RunLease.objects.filter(run_id=run_id, worker_id=worker_id).delete()

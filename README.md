@@ -50,7 +50,7 @@ Worker'ı üç servisle birlikte başlatmak için `start --worker` kullanın. Ya
 .\.venv\Scripts\python.exe platform/manage.py run_test_worker --once
 ```
 
-G031 aşamasında worker, koşuyu `PREPARING` durumunda lease ile alır ve senaryo adımları henüz bağlanmadığı için `ERROR / EXECUTION_NOT_IMPLEMENTED` olarak kapatır. Kesintiden sonra 30 saniyelik lease sona erdiğinde worker koşuyu `ERROR / WORKER_LEASE_EXPIRED` durumuna alır. Test sonucu boş kalır.
+Worker, temel RESET, CRUD ve tek seferlik gözlem adımlarını çalıştırır. Plan henüz uygulanmamış bir adım içeriyorsa worker bu adımı `SKIPPED` kaydeder ve koşuyu hedefe çağrı yapmadan `ERROR` ile kapatır. Kesintiden sonra 30 saniyelik lease sona erdiğinde worker koşuyu `ERROR / WORKER_LEASE_EXPIRED` durumuna alır. Test sonucu boş kalır.
 
 ## Kalite kontrolleri
 

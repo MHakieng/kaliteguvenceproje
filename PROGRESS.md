@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G030 — Test başlatma API’si.
+- Son onaylanan görev: G031 — Worker ve koşu yönetimi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G031 — Worker ve koşu yönetimi.
+- İnceleme bekleyen: G032 — Temel test adımlarının yürütülmesi.
 - Engel: Yok.
-- Sıradaki uygun görev: G031 yürütülüyor.
+- Sıradaki uygun görev: G032 onayından sonra G033.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -453,3 +453,19 @@ Kullanıcı `fd7a02281ef825eb371afd1e55dfd471cd170e09` teslimini onayladı. G030
 - Ayrı Windows süreçleri ve geçici SQLite dosyasıyla ikinci worker reddedildi. İlk süreç durdurulduktan sonra yeni worker kilidi aldı. Eşzamanlı ORM testi aynı hedefe ait iki kuyruk kaydından yalnız birinin lease aldığını doğruladı. Worker komut testi PREPARING ve ERROR loglarını doğruladı.
 - Doğrulama: Yürütme paketi 19/19. Kök pytest 2, platform 153, referans SUT 75, ikinci SUT 9 olmak üzere toplam 239 geçti. Platformda `pytest -q --basetemp=.pytest_cache/g031 -o pythonpath=platform --ds=config.settings.test platform` çalıştırıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G031 REVIEW, G032 TODO. Orkestratör lease alındıktan sonra transaction dışında çağrılmalıdır. Uzun yürütmeler bağlandığında lease yenileme ve bitişte lease sahibinin denetlenmesi gerekir.
+
+
+### G031 inceleme onayı · 2026-12-13
+
+Kullanıcı `508277ac76f4ad714e7bc6fbafe0ba9b70714f6a` teslimini onayladı. G031 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G032 — Orchestrator ve temel test adımları
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `executions/services/orchestrator.py` worker'a bağlandı. Sabit hedef yapılandırmasından G005 istemcisi ve mevcut adapter seçilir. RESET, CREATE, READ, UPDATE, DELETE ve tek seferlik OBSERVE, kaydedilen sırada ve dış HTTP için DB transaction'ı açık olmadan yürütülür.
+- `services/step_handlers.py` alias'ları adapterdan gelen EntityRef ile çözümleyip günceller. Adımlar correlation ID, başlama/bitiş, durum, hata ve normalize sonuç bilgilerini saklar. Mutasyon korelasyonları referans olay geçmişinde doğrulandı. Okuma ve gözlem, Observation tablosunda saklanır. Gözlem zaman aşımı UNAVAILABLE/UNKNOWN olarak kaydedilir ve koşu ERROR olur. Ürün sonucu boş kalır.
+- Adım başlangıç ve bitiş kayıtlarında geçerli worker lease'i denetlenip yenilenir. İşlem yeniden oynatılmaz. Henüz uygulanmamış aksiyon, fixture, gözlem penceresi ve EVALUATE ön kontrolde tespit edilir. İlk desteklenmeyen adım SKIPPED, koşu ERROR olarak kaydedilir ve hedef çağrısı yapılmaz. Başarıyla tamamlanan temel plan COMPLETED olur ve Oracle sonucu boş kalır.
+- Gerçek loopback HTTP testi ayrı referans Django sürecinde izole SQLite ile RESET → CREATE → READ → UPDATE → DELETE → OBSERVE akışını worker üzerinden çalıştırdı. Sürümler 1/2/3, gözlemler ACTIVE v1 ve DELETED v3, üç olay ve altı teslim kaydındaki korelasyonlar doğrulandı.
+- Doğrulama: Yürütme paketi 20/20, yürütme ve referans HTTP odaklı paket 27/27. Regresyonda kök 2, platform 155, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 241 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g032 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G032 REVIEW, G033 TODO. Fault handler'ları, poll/deadline ve LIFE-Oracle ilgili görevlerde devreye girene kadar bunları içeren katalog planları ön kontrolde durur. Başarılı temel planın COMPLETED durumu bir ürün PASS kararı değildir.

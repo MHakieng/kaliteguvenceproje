@@ -23,6 +23,7 @@ _DELIVERY_ACTIONS = {
 _ACTION_FIELDS = {
     "RESET": ((), ()),
     "CREATE": (("alias",), ("profile",)),
+    "READ": (("alias",), ()),
     "UPDATE": (("alias", "profile"), ()),
     "DELETE": (("alias",), ()),
     "OBSERVE": (("components",), ("alias", "window_ms")),

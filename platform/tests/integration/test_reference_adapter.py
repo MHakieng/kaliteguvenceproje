@@ -1,12 +1,21 @@
 import os
 import subprocess
 import sys
+from io import StringIO
 from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
 
 import httpx
 import pytest
+from apps.executions.models import ExecutionState, RunStep
+from apps.executions.services.run_service import queue_run
+from apps.policies.models import LifecyclePolicy
+from apps.policies.services.snapshot import create_revision as create_policy_revision
+from apps.scenarios.models import TestScenario as Scenario
+from apps.scenarios.services.snapshot import create_revision as create_scenario_revision
+from apps.targets.models import TargetCapabilitySnapshot
+from apps.targets.models import TestTarget as Target
 from common.adapters.base import Capability
 from common.adapters.reference import ReferenceAdapter
 from common.adapters.registry import AdapterConfig
@@ -19,6 +28,8 @@ from common.schemas import (
     EntityState,
     RunId,
 )
+from django.core.management import call_command
+from django.utils import timezone
 
 SUT = Path(__file__).resolve().parents[3] / "sut_reference"
 TOKEN = "g021-synthetic-test-token"
@@ -156,3 +167,53 @@ def test_state_unavailable_is_unknown(monkeypatch):
         adapter = ReferenceAdapter(AdapterConfig("http://127.0.0.1:8001", {}, {}, "G021_TEST_TOKEN"), client)
         observation = adapter.observe_component(entity, "cache", run_id=RunId(str(uuid4())))
     assert (observation.availability, observation.state) == (Availability.UNAVAILABLE, EntityState.UNKNOWN)
+
+
+@pytest.mark.django_db
+def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, django_user_model, monkeypatch):
+    port = os.environ["SUT_REFERENCE_PORT"]
+    monkeypatch.setenv("PLATFORM_PORT", "8000")
+    owner = django_user_model.objects.create_user(username="worker-integration")
+    target = Target.objects.create(
+        owner=owner, name="Real reference", kind="REFERENCE", mode="INSTRUMENTED",
+        base_url=f"http://127.0.0.1:{port}", adapter_key="reference", auth_env_key="G021_TEST_TOKEN",
+        last_health_status=Target.Health.HEALTHY, last_health_at=timezone.now(),
+    )
+    TargetCapabilitySnapshot.objects.create(
+        target=target, source=TargetCapabilitySnapshot.Source.DISCOVERED, is_valid=True,
+        capabilities_json={"capabilities": sorted(live_adapter.capabilities().supported)},
+    )
+    policy = LifecyclePolicy.objects.create(created_by=owner, name="Lifecycle")
+    revision = create_policy_revision(policy.pk, {
+        "schema_version": "1.0", "domain": "USER_PROFILE", "components": ["primary"],
+        "rules": [{"code": "DELETE_PROPAGATION", "enabled": True, "deadline_ms": 3000}],
+    })
+    scenario = Scenario.objects.create(code="T01", name="Worker CRUD", priority="P0", required_mode="INSTRUMENTED")
+    create_scenario_revision(scenario.pk, {
+        "code": "T01",
+        "steps": [
+            {"action": "RESET"},
+            {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic", "email_fake": "run@example.test"}},
+            {"action": "READ", "alias": "u"},
+            {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Changed"}},
+            {"action": "DELETE", "alias": "u"},
+            {"action": "OBSERVE", "components": ["primary"]},
+        ],
+    })
+    run = queue_run(requested_by=owner, target_id=target.pk, policy_revision_id=revision.pk, scenario_code=scenario.code)
+    output = StringIO()
+    call_command("run_test_worker", "--once", stdout=output)
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
+    assert f"Run {run.pk}: COMPLETED" in output.getvalue()
+    assert not hasattr(run, "lease")
+    steps = list(run.steps.all())
+    assert all(step.status == RunStep.Status.COMPLETED and step.started_at <= step.finished_at for step in steps)
+    assert [steps[i].output_snapshot["entity_ref"]["entity_version"] for i in (1, 3, 4)] == [1, 2, 3]
+    assert list(run.observations.order_by("step__index").values_list("state", "entity_version")) == [
+        (EntityState.ACTIVE, 1), (EntityState.DELETED, 3),
+    ]
+    history = live_adapter.read_event_trace(RunId(str(run.pk)))
+    assert len(history) == 6
+    assert {row.correlation_id for row in history} == {f"{run.pk}:{index}" for index in (1, 3, 4)}
+    assert {row.entity_id for row in history} == {steps[1].output_snapshot["entity_ref"]["entity_id"]}

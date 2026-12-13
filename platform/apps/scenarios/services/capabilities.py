@@ -14,6 +14,7 @@ _ACTION_CAPABILITIES = {
     "RESET": Capability.RESET,
     "CLEANUP": Capability.RESET,
     "CREATE": Capability.CREATE,
+    "READ": Capability.READ,
     "UPDATE": Capability.UPDATE,
     "DELETE": Capability.DELETE,
     **DELIVERY_CAPABILITIES,
