@@ -109,8 +109,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G024](#g024) | Beş politika kuralı doğrulaması ve DRF/form girişi | P0 | G023, G005 | Platform | `DONE` | main / 0c192ad |
 | [G025](#g025) | Senaryo/revizyon ORM ve güvenli DSL validasyonu | P0 | G018, G005 | Motor | `DONE` | main / a55c011 |
 | [G026](#g026) | T01–T16 katalog seed ve bağımsız beklenen sonuç manifesti | P0 | G025, G024 | Motor | `DONE` | main / 2975886 |
-| [G027](#g027) | Senaryo planlayıcı, capability kontrolü ve skip kararı | P0 | G020, G024, G026 | Motor | `REVIEW` | main |
-| [G028](#g028) | Platform REST katalog/hedef/politika ortak sözleşmeleri | P0 | G019, G024, G027 | Platform | `TODO` | — |
+| [G027](#g027) | Senaryo planlayıcı, capability kontrolü ve skip kararı | P0 | G020, G024, G026 | Motor | `DONE` | main / 1c1ced2 |
+| [G028](#g028) | Platform REST katalog/hedef/politika ortak sözleşmeleri | P0 | G019, G024, G027 | Platform | `REVIEW` | main |
 | [G029](#g029) | TestRun/RunStep/Observation/FaultAction/RunLease ORM | P0 | G018, G023, G025 | Motor | `TODO` | — |
 | [G030](#g030) | Koşu başlatma DRF API, frozen snapshot ve plan kontrolü | P0 | G027, G028, G029 | Motor | `TODO` | — |
 | [G031](#g031) | Tek worker, lease, hedef kilidi ve worker hatası toparlama | P0 | G029, G030 | Motor | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Codex (hazırlayan) | G028 | TODO → IN_PROGRESS → REVIEW | main | 220 pytest, REST sözleşmesi ve hedef uyumluluğu doğrulandı. | G029 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G027 | REVIEW → DONE | main / 1c1ced2 | Kullanıcı incelemesi onaylandı. | G028 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G027 | TODO → IN_PROGRESS → REVIEW | main | 216 pytest, T08/T16 planlama ve yetenek kararları doğrulandı. | G028 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G026 | REVIEW → DONE | main / 2975886 | Kullanıcı incelemesi onaylandı. | G027 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G026 | TODO → IN_PROGRESS → REVIEW | main | 206 pytest, 16 seed ve tekrar yükleme doğrulandı. | G027 TODO. |

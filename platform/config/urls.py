@@ -29,4 +29,6 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.targets.urls")),
+    path("api/v1/", include("apps.policies.urls")),
+    path("api/v1/", include("apps.scenarios.urls")),
 ]

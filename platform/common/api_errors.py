@@ -14,7 +14,8 @@ def api_exception_handler(exc, context):
         "error": {
             "code": getattr(detail, "code", "validation_error").upper(),
             "message": str(detail) if isinstance(detail, str) else "Request validation failed.",
-            "details": {} if isinstance(detail, str) else details,
+            "details": {key: value for key, value in details.items() if key != "detail"}
+            if isinstance(detail, str) else details,
         },
         "request_id": str(uuid4()),
     }

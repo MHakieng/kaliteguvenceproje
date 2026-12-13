@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G026 — Hazır test senaryoları.
+- Son onaylanan görev: G027 — Senaryo planlama ve capability kontrolü.
 - Devam eden: Yok.
-- İnceleme bekleyen: G027 — Senaryo planlama ve capability kontrolü.
+- İnceleme bekleyen: G028 — Platform REST API.
 - Engel: Yok.
-- Sıradaki uygun görev: G027 onayından sonra G028.
+- Sıradaki uygun görev: G028 onayından sonra G029.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -391,3 +391,18 @@ Kullanıcı `2975886d07af59d4fe60d2c30ea1c492381197bf` teslimini onayladı. G026
 - T08 referans hedefinde READY, ikinci hedefte SKIPPED. T16 ikinci hedefte READY. Mevcut 16 katalog senaryosunun her biri uygun hedef için sembolik plan üretti. Planlayıcı HTTP çağrısı yapmaz. Çağıran taraf seçili hedefin modunu ve doğrulanmış `CapabilitySet` bilgisini verir. Plan READY olduğunda çalışma zamanı gözlemleri ve fixture uygulaması yürütme görevlerinin sorumluluğundadır.
 - Doğrulama: Senaryo paketi 34/34. `pytest -q` kökte 2 geçti. Ayrı Django ayarlarıyla platformda 130, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g027` kullanıldı. Toplam 216 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G027 REVIEW, G028 TODO. API, yetenek eksikliği ile yetenek keşfinin kullanılamamasını ayrı sonuçlar olarak gösterebilir.
+
+
+### G027 inceleme onayı · 2026-12-13
+
+Kullanıcı `1c1ced27b3021e6cd86dafc782dd2f500282d22f` teslimini onayladı. G027 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G028 — Platform REST katalog/hedef/politika ortak sözleşmeleri
+
+- Tarih: 2026-12-13. Rol: Platform. Dal: `main`.
+- Hedef uçları `GET/POST /api/v1/targets/`, `GET/PATCH /api/v1/targets/<id>/` ve `POST /api/v1/targets/<id>/check/` mevcut servisleri kullanır. Kontrol sonucu capability snapshot olarak saklanır. Hedef listesi artık ortak DRF sayfalama biçimini döndürür. Örnek boş sayfa `{"count":0,"next":null,"previous":null,"results":[]}`.
+- Politikalar `GET/POST /api/v1/policies/` üzerinden kullanıcıya kapsamlanır. Oluşturmada isteğe bağlı `definition_json` aynı işlemde ilk revizyonu ekler. `POST /api/v1/policies/<id>/revisions/` mevcut doğrulayıcı ve snapshot servisi üzerinden yeni frozen revizyon oluşturur.
+- Oturum gerektiren `GET /api/v1/scenarios/` ve `GET /api/v1/scenarios/<id>/` katalog ve etkin revizyonu okur. Ayrıntı isteğinde `?target_id=<id>&variant=faulty` ile kullanıcının hedefinin güncel snapshot'ı üzerinden G027 uyumluluk kontrolü yapılabilir. Uyumsuzluk `422 / SKIPPED_UNSUPPORTED_CAPABILITY` ve eksik yetenek ayrıntıları, güncel snapshot eksikliği `503 / TARGET_CAPABILITIES_UNAVAILABLE` döndürür. Geçersiz kaynak kimlikleri ortak JSON 404 biçimindedir.
+- Doğrulama: Hedef ve API paketi son çalıştırmada 29/29. İlk çalıştırmada eski hedef liste testi dizi beklediği için durdu. Test ortak sayfalama sözleşmesine uyarlandı. Tam regresyonda kök 2, platform 134, referans SUT 75, ikinci SUT 9 geçti. Toplam 220. Platformda `pytest -q --basetemp=.pytest_cache/g028 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff, Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G028 REVIEW, G029 TODO. API istemcileri listelerde `results` alanını, hata yanıtlarında `error.code`, `error.details` ve `request_id` alanlarını kullanabilir.

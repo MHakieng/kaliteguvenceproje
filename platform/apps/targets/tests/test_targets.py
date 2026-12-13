@@ -50,7 +50,7 @@ def test_register_list_and_update_target_configuration(owner_client, monkeypatch
         "endpoint_paths": {"read": "/v2/members/{member_id}/status/"},
     }, format="json")
     assert secondary.status_code == 201
-    assert {item["name"] for item in owner_client.get(TARGETS).json()} == {"Reference", "Secondary"}
+    assert {item["name"] for item in owner_client.get(TARGETS).json()["results"]} == {"Reference", "Secondary"}
     changed = owner_client.patch(
         f'{TARGETS}{body["id"]}/', {"endpoint_paths": {"health": "/health/"}}, format="json"
     )
@@ -91,7 +91,7 @@ def test_targets_are_owner_scoped(owner_client, django_user_model):
     other = APIClient()
     assert other.post(TARGETS, REFERENCE, format="json").status_code == 403
     other.force_login(django_user_model.objects.create_user(username="another"))
-    assert other.get(TARGETS).json() == []
+    assert other.get(TARGETS).json() == {"count": 0, "next": None, "previous": None, "results": []}
     assert other.get(detail).status_code == 404
     assert other.patch(detail, {"enabled": False}, format="json").status_code == 404
 
