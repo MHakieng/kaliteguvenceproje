@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G016 — Geçici hata/restore ve referans SUT kabul paketi.
+- Son onaylanan görev: G017 — İkinci SUT: farklı şemalı bağımsız Django REST API.
 - Devam eden: Yok.
-- İnceleme bekleyen: G017 — İkinci SUT: farklı şemalı bağımsız Django REST API.
+- İnceleme bekleyen: G018 — Platform Django app başlangıcı ve oturum yetkileri.
 - Engel: Yok.
-- Sıradaki uygun görev: G018 (TODO).
+- Sıradaki uygun görev: G019, G018 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -245,3 +245,15 @@ Kullanıcı `1e819d43e1464873f4dabac1ea1b2113aad3a626` teslimini onayladı. G016
 - Sözleşme: `POST /v2/members/` ve `PATCH /v2/members/<uuid>/` girdisi `{"fullName":"Ada Test"}`. Çıktı `{"memberId":"<uuid>","fullName":"Ada Test","accountStatus":"ACTIVE"}`. `GET /v2/members/<uuid>/status/` üyeyi döndürür. `DELETE /v2/members/<uuid>/` satırı siler ve 204 döndürür. Sonraki durum sorgusu 404 olur. Üye tablosu bağımsız secondary.sqlite3 üzerinde.
 - Doğrulama: Canlı 127.0.0.1:8002 üzerinde POST → GET → PATCH → DELETE → GET sırası 201, 200, 200, 204, 404. Kök pytest 2, platform 39, referans SUT 75, ikinci SUT 9. Toplam 125 geçti, 7 yeni vaka dahil. Yerel kurulumda migration uygulandı, `migrate --check`, üç Django check, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
 - Devir: G017 REVIEW. G018 TODO ve başlatılmadı. İkinci SUT dış HTTP davranışlarıyla sınırlıdır. Outbox, projection ve hata enjeksiyonu bu hedefte yoktur.
+
+### G017 inceleme onayı · 2026-12-13
+
+Kullanıcı `e410c3ba5747411c08887cb35d6d13764cc5b75e` teslimini onayladı. G017 `REVIEW → DONE` durumuna geçirildi.
+
+## G018 — Platform Django app başlangıcı ve oturum yetkileri
+
+- Tarih: 2026-12-13. Rol: Platform. Dal: `main`.
+- `platform/apps/` altında targets, policies, scenarios, executions, evaluations, evidence ve dashboard yapılandırmaları oluşturuldu ve platform ayarlarına kaydedildi. Model, migration ve bağımlılık değişikliği yok.
+- Django LoginView ve LogoutView, mevcut base şablonunu kullanan giriş formu ve oturum korumalı minimal ana sayfa eklendi. Django session ve CSRF middleware’i kullanılıyor. Platform DRF varsayılanları SessionAuthentication ve IsAuthenticated. Health yolu açık kalır. Ortak DRF hata yanıtı `error.code/message/details` ve sunucunun ürettiği `request_id` taşır.
+- Doğrulama: Kök pytest 2, platform 42, referans SUT 75, ikinci SUT 9. Toplam 128 geçti. Üç yeni test app kaydını, Django login/logout form CSRF’sini, anonim API POST 403, oturumlu tokensız POST 403 ve geçerli oturum/token ile 200 sonuçlarını doğruladı. Korumalı API probe rotası yalnız testte tanımlıdır. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
+- Devir: G018 REVIEW, G019 TODO. Gelecek platform API uçları oturum ve izin varsayılanlarını devralır. SUT ayarları ile uygulama iş mantığı bu teslimin kapsamı dışındadır.

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>DataJourney</h1>
+<form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">Oturumu kapat</button>
+</form>
+{% endblock %}

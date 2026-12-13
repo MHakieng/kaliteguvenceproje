@@ -10,6 +10,13 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "apps.targets.apps.TargetsConfig",
+    "apps.policies.apps.PoliciesConfig",
+    "apps.scenarios.apps.ScenariosConfig",
+    "apps.executions.apps.ExecutionsConfig",
+    "apps.evaluations.apps.EvaluationsConfig",
+    "apps.evidence.apps.EvidenceConfig",
+    "apps.dashboard.apps.DashboardConfig",
 ]
 
 MIDDLEWARE = [
@@ -51,3 +58,13 @@ TEMPLATES = [
 ]
 
 STATIC_URL = "static/"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework.authentication.SessionAuthentication",),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "EXCEPTION_HANDLER": "common.api_errors.api_exception_handler",
+}
