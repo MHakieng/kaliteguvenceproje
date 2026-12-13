@@ -38,3 +38,13 @@ def validate_endpoint_paths(value: dict) -> None:
             or any(part in (".", "..") for part in path.split("/"))
         ):
             raise ValidationError("Use local absolute paths without URLs, queries or traversal segments.")
+
+
+
+def validate_response_mapping(value: dict) -> None:
+    fields = {"entity_id", "entity_version", "state"}
+    if not isinstance(value, dict) or value.keys() - fields or any(
+        not isinstance(field, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,127}", field)
+        for field in value.values()
+    ):
+        raise ValidationError("Map supported observation fields to top-level JSON field names.")

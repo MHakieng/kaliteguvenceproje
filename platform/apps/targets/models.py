@@ -4,7 +4,11 @@ from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 
-from .validators import validate_base_url, validate_endpoint_paths
+from .validators import (
+    validate_base_url,
+    validate_endpoint_paths,
+    validate_response_mapping,
+)
 
 
 class TestTarget(models.Model):
@@ -33,6 +37,7 @@ class TestTarget(models.Model):
     environment_label = models.CharField(max_length=5, choices=Environment.choices, default=Environment.LOCAL)
     adapter_key = models.SlugField(max_length=64)
     endpoint_paths = models.JSONField(default=dict, blank=True, validators=[validate_endpoint_paths])
+    response_mapping = models.JSONField(default=dict, blank=True, validators=[validate_response_mapping])
     auth_env_key = models.CharField(
         max_length=128,
         blank=True,

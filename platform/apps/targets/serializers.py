@@ -6,7 +6,7 @@ from rest_framework import serializers
 from .models import TestTarget
 from .validators import canonical_base_url
 
-_CONNECTION_FIELDS = frozenset({"kind", "mode", "base_url", "environment_label", "adapter_key", "endpoint_paths", "auth_env_key"})
+_CONNECTION_FIELDS = frozenset({"kind", "mode", "base_url", "environment_label", "adapter_key", "endpoint_paths", "response_mapping", "auth_env_key"})
 
 
 class TestTargetSerializer(serializers.ModelSerializer):
@@ -17,7 +17,7 @@ class TestTargetSerializer(serializers.ModelSerializer):
         model = TestTarget
         fields = (
             "id", "name", "kind", "mode", "base_url", "environment_label", "adapter_key",
-            "endpoint_paths", "auth_env_key", "enabled", "owner", "created_at", "updated_at",
+            "endpoint_paths", "response_mapping", "auth_env_key", "enabled", "owner", "created_at", "updated_at",
             "last_health_status", "last_health_at",
         )
         read_only_fields = ("id", "owner", "created_at", "updated_at", "last_health_status", "last_health_at")

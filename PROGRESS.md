@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G018 — Platform Django app başlangıcı ve oturum yetkileri.
+- Son onaylanan görev: G019 — Hedef kaydı ve URL doğrulaması.
 - Devam eden: Yok.
-- İnceleme bekleyen: G019 — Hedef kaydı ve URL doğrulaması.
+- İnceleme bekleyen: G020 — Ortak API adapter altyapısı.
 - Engel: Yok.
-- Sıradaki uygun görev: G020, G019 onayından sonra (TODO).
+- Sıradaki uygun görev: G020 onayından sonra G021.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -270,3 +270,17 @@ Kullanıcı `1dba9e47baea1d8ce983d1e1dc58a8b81a7bb229` teslimini onayladı. G018
 - Kayıt UNCHECKED başlar. Bağlantı ayarı değişince sağlık sonucu sıfırlanır. İstenen kapsam gereği karttaki ağ üzerinden health/discovery kontrolü sonraki göreve bırakıldı. Kayıt sırasında ağ çağrısı yapılmaz. G005 redirect engeli regresyon testlerinde korundu.
 - Testler: Hedef kayıt paketi 22/22. Kök pytest 2, platform 64, referans SUT 75, ikinci SUT 9. Toplam 150 geçti. Platform migration ve migrate check, üç Django check, migration tutarlılığı, Ruff ve Git diff başarılı.
 - Devir: G019 REVIEW, G020 TODO ve başlatılmadı.
+
+### G019 inceleme onayı · 2026-12-13
+
+Kullanıcı `838c9dcfe15501141bb0a2f09c2ea075cdd8b596` teslimini onayladı. G019 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G020 — Ortak API adapter altyapısı
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/common/adapters/` altında ORM bağımsız `TargetAdapter` protokolü, registry, yetenek kümesi ve yapılandırılabilir `mapped-http` adapterı eklendi. Adapter G005 HTTP istemcisini, zaman ölçümünü, normalize gözlemleri ve ortak hataları kullanır. Sahte adapter testi normal gözlemi ve fault sözleşmesini doğrular.
+- `platform/apps/targets/` içinde yanıt eşlemesi kaydı ve hedef sahibine açık `POST /api/v1/targets/<uuid>/check/` eklendi. Sağlık kontrolü ve yetenek tespiti sonucu snapshot olarak saklanır. Bildirilen yetenekler adapterın uyguladığı yeteneklerle kesiştirilir. Yanıt, sağlık durumuyla birlikte desteklenmeyen yetenek, timeout ve bağlantı hatası gibi ayrı hata kodlarını taşır.
+- `targets.0002_target_response_mapping` yerel platform veritabanına başarıyla uygulandı. Eşleme üst düzey JSON alanları içindir. `mapped-http` için kimlik bilgisi, fault ve olay izleme desteği özel adapter görevlerine bırakıldı.
+- Doğrulama: `pytest -q` kökte 2 geçti. Ayrı proje ayarlarıyla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 72, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçirdi. Toplam 158 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, `ruff check .` ve `git diff --check` başarılı.
+- Devir: G020 REVIEW, G021 TODO. Referans adapterını mevcut protokol ve registry üzerinden ekle. Yetenek kapsamı dışındaki adımlar `SKIPPED_UNSUPPORTED_CAPABILITY` gerekçesini kullanabilir.

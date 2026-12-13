@@ -1,0 +1,53 @@
+from common.adapters.mapped import MappedHTTPAdapter
+from common.adapters.registry import AdapterConfig, AdapterRegistry
+from common.clocks import utc_now
+from common.errors import DataJourneyError
+from common.http import LocalHTTPClient
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from .models import TargetCapabilitySnapshot, TestTarget
+from .validators import (
+    canonical_base_url,
+    validate_endpoint_paths,
+    validate_response_mapping,
+)
+
+registry = AdapterRegistry({"mapped-http": MappedHTTPAdapter})
+
+
+def check_target(target: TestTarget) -> dict | None:
+    capabilities = []
+    error = None
+    try:
+        validate_endpoint_paths(target.endpoint_paths)
+        validate_response_mapping(target.response_mapping)
+        config = AdapterConfig(
+            canonical_base_url(target.base_url), target.endpoint_paths, target.response_mapping, target.auth_env_key
+        )
+        with LocalHTTPClient() as client:
+            adapter = registry.build(target.adapter_key, config, client)
+            adapter.healthcheck()
+            capabilities = sorted(adapter.capabilities().supported)
+    except ValidationError:
+        error = "INVALID_TARGET_CONFIGURATION"
+    except DataJourneyError as exc:
+        error = exc.code.value
+
+    health = TestTarget.Health.UNHEALTHY if error else TestTarget.Health.HEALTHY
+    with transaction.atomic():
+        if not TestTarget.objects.filter(pk=target.pk, updated_at=target.updated_at, enabled=True).update(
+            last_health_status=health, last_health_at=utc_now()
+        ):
+            return None
+        TargetCapabilitySnapshot.objects.create(
+            target=target,
+            capabilities_json={"capabilities": capabilities},
+            source=(
+                TargetCapabilitySnapshot.Source.MIXED if "capabilities" in target.endpoint_paths
+                else TargetCapabilitySnapshot.Source.MANUAL
+            ),
+            is_valid=error is None,
+            validation_message=error or "",
+        )
+    return {"status": health, "capabilities": capabilities, "error_code": error}

@@ -122,3 +122,43 @@ def test_configured_nondefault_port_and_model_validation(owner_client, monkeypat
     target.base_url = "http://localhost:8001"
     with pytest.raises(ValidationError, match="allowed loopback"):
         target.full_clean()
+
+
+@pytest.mark.parametrize(("adapter_key", "fails", "error"), [
+    ("mapped-http", False, None),
+    ("mapped-http", True, "CONNECTION_ERROR"),
+    ("reference", False, "UNSUPPORTED_CAPABILITY"),
+])
+def test_target_check_persists_status_and_normalized_snapshot(owner_client, monkeypatch, adapter_key, fails, error):
+    import httpx
+    from common.http import LocalHTTPClient
+
+    def respond(request):
+        if fails:
+            raise httpx.ConnectError("private transport details")
+        if request.url.path == "/features/":
+            return httpx.Response(200, json={"capabilities": ["read", "EVENT_DROP"]})
+        assert request.url.path == "/health/"
+        return httpx.Response(200)
+
+    monkeypatch.setattr(
+        "apps.targets.connection.LocalHTTPClient", lambda: LocalHTTPClient(transport=httpx.MockTransport(respond))
+    )
+    created = owner_client.post(TARGETS, REFERENCE | {
+        "adapter_key": adapter_key, "auth_env_key": "",
+        "endpoint_paths": {"read": "/records/{id}/", "capabilities": "/features/"},
+        "response_mapping": {"state": "condition"},
+    }, format="json")
+    assert created.status_code == 201
+    target = Target.objects.get(pk=created.json()["id"])
+    result = owner_client.post(f"{TARGETS}{target.pk}/check/")
+    status = "UNHEALTHY" if error else "HEALTHY"
+    capabilities = [] if error else ["READ"]
+    assert result.status_code == 200
+    assert result.json() == {"status": status, "capabilities": capabilities, "error_code": error}
+    snapshot = target.capability_snapshots.get()
+    assert snapshot.is_valid == (error is None)
+    assert snapshot.capabilities_json == {"capabilities": capabilities}
+    assert snapshot.validation_message == (error or "")
+    target.refresh_from_db()
+    assert target.last_health_status == status and target.last_health_at is not None
