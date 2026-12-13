@@ -150,14 +150,15 @@ def health(service, port):
         raise RuntimeError(f"{url}: bağlantı başarısız ({error}).") from error
     finally:
         connection.close()
-    return f"{url} → HTTP 200 ({service})"
+    return f"{url} -> HTTP 200 ({service})"
 
 
 def check_processes(processes, ports):
     for service, process in processes.items():
         code = process.poll()
         if code is not None:
-            raise RuntimeError(f"{service} ({HOST}:{ports[service]}) kapandı (çıkış kodu {code}).")
+            address = f" ({HOST}:{ports[service]})" if service in ports else ""
+            raise RuntimeError(f"{service}{address} kapandı (çıkış kodu {code}).")
 
 
 def wait_for_health(processes, ports):
@@ -201,7 +202,7 @@ def server_options(env):
     )
 
 
-def start(env, ports):
+def start(env, ports, *, worker=False):
     require_venv()
     check_ports(ports)
     for service in SERVICES:
@@ -224,6 +225,12 @@ def start(env, ports):
                 )
                 stack.callback(stop_process, process)
                 processes[service] = process
+            if worker:
+                command = manage_command("run_test_worker")
+                command[0] = executable
+                process = subprocess.Popen(command, cwd=ROOT / "platform", env=server_env, **process_options)
+                stack.callback(stop_process, process)
+                processes["worker"] = process
             for result in wait_for_health(processes, ports):
                 print(result, flush=True)
             print("Üç servis hazır. Durdurmak için Ctrl+C.", flush=True)
@@ -237,14 +244,18 @@ def start(env, ports):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "start", "smoke"))
-    command = parser.parse_args().command
+    parser.add_argument("--worker", action="store_true", help="Start the platform test worker with the HTTP services.")
+    options = parser.parse_args()
+    command = options.command
+    if options.worker and command != "start":
+        parser.error("--worker requires start")
     try:
         if command == "setup":
             setup()
         else:
             env, ports = load_environment()
             if command == "start":
-                start(env, ports)
+                start(env, ports, worker=options.worker)
             else:
                 results = [health(service, port) for service, port in ports.items()]
                 print(*results, sep="\n")

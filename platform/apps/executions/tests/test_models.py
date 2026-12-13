@@ -1,7 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from io import StringIO
+from threading import Barrier
+from time import monotonic, sleep
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
+from apps.executions.management.commands import run_test_worker
 from apps.executions.models import (
     ExecutionState,
     FaultAction,
@@ -10,6 +16,7 @@ from apps.executions.models import (
     RunStep,
 )
 from apps.executions.models import TestRun as Run
+from apps.executions.services.scheduler import claim_next_run, close_unexecuted_run
 from apps.policies.models import LifecyclePolicy
 from apps.policies.services.snapshot import create_revision as create_policy_revision
 from apps.scenarios.models import TestScenario as Scenario
@@ -17,7 +24,8 @@ from apps.scenarios.services.snapshot import create_revision as create_scenario_
 from apps.targets.models import TestTarget as Target
 from common.schemas import Availability, EntityState, VerdictStatus
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.core.management import CommandError, call_command
+from django.db import IntegrityError, OperationalError, connections, transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
 
@@ -121,3 +129,89 @@ def test_observation_preserves_unavailable_and_absent_as_distinct_states(run):
     unavailable.run_id = uuid4()
     with pytest.raises(ValidationError, match="same run"):
         unavailable.clean()
+
+
+def _another_run(run):
+    queued = Run.objects.create(
+        target=run.target, requested_by=run.requested_by, mode=run.mode, environment_label=run.environment_label,
+        scenario_revision=run.scenario_revision, policy_revision=run.policy_revision,
+        target_snapshot=run.target_snapshot, target_capability_snapshot=run.target_capability_snapshot,
+        policy_snapshot=run.policy_snapshot, scenario_snapshot=run.scenario_snapshot, timeout_budget_ms=run.timeout_budget_ms,
+    )
+
+    Run.objects.filter(pk=queued.pk).update(created_at=run.created_at + timedelta(seconds=1))
+    return queued
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_claims_cannot_overlap_on_the_same_target(run):
+    next_run = _another_run(run)
+    start = Barrier(2, timeout=5)
+
+    def claim(worker):
+        try:
+            start.wait()
+            deadline = monotonic() + 5
+            while True:
+                try:
+                    return claim_next_run(worker)[0]
+                except OperationalError as exc:
+                    # Shared in-memory SQLite can raise SQLITE_LOCKED immediately.
+                    if "locked" not in str(exc).lower() or monotonic() >= deadline:
+                        raise
+                    sleep(0.01)
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(claim, ("worker-1", "worker-2"))
+    assert {item.pk for item in (first, second) if item is not None} == {run.pk}
+    assert RunLease.objects.count() == 1
+    run.refresh_from_db()
+    next_run.refresh_from_db()
+    assert run.execution_state == ExecutionState.PREPARING and next_run.execution_state == ExecutionState.QUEUED
+    assert not close_unexecuted_run(run.pk, "different-worker")
+    assert close_unexecuted_run(run.pk, run.lease.worker_id)
+    assert claim_next_run("new-worker")[0].pk == next_run.pk
+
+
+def test_expired_lease_is_recovered_without_replaying_interrupted_run(run):
+    next_run = _another_run(run)
+    claimed, recovered = claim_next_run("old-worker")
+    assert claimed.pk == run.pk and recovered == 0
+    now = timezone.now()
+    RunLease.objects.filter(run=run).update(leased_at=now - timedelta(seconds=40), expires_at=now - timedelta(seconds=1))
+    assert not close_unexecuted_run(run.pk, "old-worker")
+    claimed, recovered = claim_next_run("replacement")
+    run.refresh_from_db()
+    assert claimed.pk == next_run.pk and recovered == 1
+    assert run.execution_state == ExecutionState.ERROR and run.terminal_reason == "WORKER_LEASE_EXPIRED"
+    assert run.test_outcome is None and run.finished_at and not RunLease.objects.filter(run=run).exists()
+
+
+def test_worker_once_claims_without_marking_scenario_success(run):
+    RunStep.objects.create(run=run, index=0, action="CREATE")
+    output = StringIO()
+    call_command("run_test_worker", "--once", stdout=output)
+    run.refresh_from_db()
+    assert f"Run {run.pk}: PREPARING" in output.getvalue()
+    assert "ERROR (EXECUTION_NOT_IMPLEMENTED)" in output.getvalue()
+    assert run.execution_state == ExecutionState.ERROR and run.test_outcome is None
+    assert run.steps.get().status == RunStep.Status.PENDING
+    assert not RunLease.objects.filter(run=run).exists()
+
+
+def test_worker_file_lock_excludes_a_second_worker_and_can_be_reopened(monkeypatch, tmp_path):
+    database = tmp_path / "worker.sqlite3"
+    fake_connection = SimpleNamespace(
+        settings_dict={"NAME": database}, creation=SimpleNamespace(is_in_memory_db=lambda value: False),
+    )
+    monkeypatch.setattr(run_test_worker, "connection", fake_connection)
+    with (
+        run_test_worker.worker_lock(),
+        pytest.raises(CommandError, match="already holds the lock"),
+        run_test_worker.worker_lock(),
+    ):
+        pytest.fail("Second worker acquired the lock.")
+    with run_test_worker.worker_lock():
+        assert (tmp_path / "worker.sqlite3-worker.lock").exists()

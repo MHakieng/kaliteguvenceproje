@@ -112,8 +112,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G027](#g027) | Senaryo planlayıcı, capability kontrolü ve skip kararı | P0 | G020, G024, G026 | Motor | `DONE` | main / 1c1ced2 |
 | [G028](#g028) | Platform REST katalog/hedef/politika ortak sözleşmeleri | P0 | G019, G024, G027 | Platform | `DONE` | main / 3598319 |
 | [G029](#g029) | TestRun/RunStep/Observation/FaultAction/RunLease ORM | P0 | G018, G023, G025 | Motor | `DONE` | main / dda3f86 |
-| [G030](#g030) | Koşu başlatma DRF API, frozen snapshot ve plan kontrolü | P0 | G027, G028, G029 | Motor | `REVIEW` | main |
-| [G031](#g031) | Tek worker, lease, hedef kilidi ve worker hatası toparlama | P0 | G029, G030 | Motor | `TODO` | — |
+| [G030](#g030) | Koşu başlatma DRF API, frozen snapshot ve plan kontrolü | P0 | G027, G028, G029 | Motor | `DONE` | main / fd7a022 |
+| [G031](#g031) | Tek worker, lease, hedef kilidi ve worker hatası toparlama | P0 | G029, G030 | Motor | `REVIEW` | main |
 | [G032](#g032) | Orchestrator ve temel CRUD/RESET step handlerları | P0 | G021, G022, G030, G031 | Motor | `TODO` | — |
 | [G033](#g033) | Fault/sequence step handlerları ve yetenek güvenliği | P0 | G032, G021 | Motor | `TODO` | — |
 | [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Codex (hazırlayan) | G031 | TODO → IN_PROGRESS → REVIEW | main | 239 pytest, atomik claim, lease recovery ve dört süreçli yerel smoke doğrulandı. | G032 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G030 | REVIEW → DONE | main / fd7a022 | Kullanıcı incelemesi onaylandı. | G031 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G030 | TODO → IN_PROGRESS → REVIEW | main | 235 pytest, 202 koşu kaydı ve sabit snapshot doğrulandı. | G031 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G029 | REVIEW → DONE | main / dda3f86 | Kullanıcı incelemesi onaylandı. | G030 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G029 | TODO → IN_PROGRESS → REVIEW | main | 224 pytest, yürütme modelleri ve migration doğrulandı. | G030 TODO. |

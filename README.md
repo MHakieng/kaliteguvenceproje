@@ -41,7 +41,16 @@ python scripts/local.py setup
 
 `setup`, eksik `.env` dosyasını `.env.example` üzerinden oluşturur. Değerleri tırnaksız `ANAHTAR=DEĞER` biçiminde yazın. Süreç ortamındaki değişkenler dosyadakilere göre önceliklidir. Port çakışmasında portu kullanan uygulamayı kendiniz kapatın veya `.env` içinde ilgili portu değiştirip tekrar başlatın. Yeni migration’lar geldiğinde `setup` komutunu yeniden çalıştırın.
 
-POSIX sistemlerinde `.venv/bin/python` kullanılır. Servisler yerel geliştirme için loopback adresine bağlanır. Worker, kendi yönetim komutu geliştirildiğinde başlatma akışına eklenecek.
+POSIX sistemlerinde `.venv/bin/python` kullanılır. Servisler yerel geliştirme için loopback adresine bağlanır.
+
+Worker'ı üç servisle birlikte başlatmak için `start --worker` kullanın. Yalnız worker veya tek kuyruk kontrolü için Django komutunu doğrudan çalıştırabilirsiniz.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/local.py start --worker
+.\.venv\Scripts\python.exe platform/manage.py run_test_worker --once
+```
+
+G031 aşamasında worker, koşuyu `PREPARING` durumunda lease ile alır ve senaryo adımları henüz bağlanmadığı için `ERROR / EXECUTION_NOT_IMPLEMENTED` olarak kapatır. Kesintiden sonra 30 saniyelik lease sona erdiğinde worker koşuyu `ERROR / WORKER_LEASE_EXPIRED` durumuna alır. Test sonucu boş kalır.
 
 ## Kalite kontrolleri
 

@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G029 — Test yürütme modelleri.
+- Son onaylanan görev: G030 — Test başlatma API’si.
 - Devam eden: Yok.
-- İnceleme bekleyen: G030 — Test başlatma API’si.
+- İnceleme bekleyen: G031 — Worker ve koşu yönetimi.
 - Engel: Yok.
-- Sıradaki uygun görev: G030 onayından sonra G031.
+- Sıradaki uygun görev: G031 yürütülüyor.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -437,3 +437,19 @@ Kullanıcı `dda3f86d966922bfbdf4f8f20feabe83d4deadcb` teslimini onayladı. G029
 - 202 örneği `{"run_id":"<uuid>","execution_state":"QUEUED","status_url":"/api/v1/runs/<uuid>/status/"}`. Status URL'si teknik sözleşmeden gelir ve durum endpointi sonraki göreve aittir. Başlatma isteği hedefe HTTP çağrısı yapmaz.
 - Doğrulama: Yürütme ve API odaklı paket 19/19. Kök 2, platform 149, referans SUT 75, ikinci SUT 9 olmak üzere toplam 235 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g030 -o pythonpath=platform --ds=config.settings.test platform` çalıştırıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration veya bağımlılık değişikliği yok.
 - Devir: G030 REVIEW, G031 TODO. Kuyruk `TestRun.execution_state=QUEUED` ve sıralı PENDING `RunStep` kayıtlarından oluşur. Modelin başlangıç lease'i yoktur.
+
+
+### G030 inceleme onayı · 2026-12-13
+
+Kullanıcı `fd7a02281ef825eb371afd1e55dfd471cd170e09` teslimini onayladı. G030 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G031 — Tek worker, lease, hedef kilidi ve toparlama
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `executions/services/scheduler.py` SQLite yazma kilidini kuyruk okunmadan önce alır. En eski QUEUED koşu aynı transaction içinde PREPARING yapılır ve 30 saniyelik lease alır. Aktif koşu veya canlı lease varken ikinci koşu alınmaz. Süresi dolan aktif koşu ERROR / WORKER_LEASE_EXPIRED olarak sonlanır ve otomatik yeniden oynatılmaz.
+- `run_test_worker` yönetim komutu, dosya tabanlı SQLite için işletim sistemi kilidiyle ikinci worker sürecini reddeder. `--once` tek kuyruk kontrolü yapar. Bu aşamada alınan koşu ERROR / EXECUTION_NOT_IMPLEMENTED ile kapanır. Adımlar PENDING kalır ve Oracle sonucu yazılmaz.
+- `scripts/local.py start --worker` worker'ı üç servisin ortak süreç denetimine ekler. README başlatma ve durdurma komutlarıyla güncellendi. İlk izole Windows smoke çalıştırmasında CP1254 çıktı akışı Unicode sağlık okunu yazamadı. Çıktı ASCII okla düzeltildi. Tekrarında üç servis HTTP 200 verdi, worker aynı anda çalıştı ve denetleyici dört süreci de durdurdu.
+- Ayrı Windows süreçleri ve geçici SQLite dosyasıyla ikinci worker reddedildi. İlk süreç durdurulduktan sonra yeni worker kilidi aldı. Eşzamanlı ORM testi aynı hedefe ait iki kuyruk kaydından yalnız birinin lease aldığını doğruladı. Worker komut testi PREPARING ve ERROR loglarını doğruladı.
+- Doğrulama: Yürütme paketi 19/19. Kök pytest 2, platform 153, referans SUT 75, ikinci SUT 9 olmak üzere toplam 239 geçti. Platformda `pytest -q --basetemp=.pytest_cache/g031 -o pythonpath=platform --ds=config.settings.test platform` çalıştırıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
+- Devir: G031 REVIEW, G032 TODO. Orkestratör lease alındıktan sonra transaction dışında çağrılmalıdır. Uzun yürütmeler bağlandığında lease yenileme ve bitişte lease sahibinin denetlenmesi gerekir.
