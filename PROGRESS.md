@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G015 — DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları.
+- Son onaylanan görev: G016 — Geçici hata/restore ve referans SUT kabul paketi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G016 — Geçici hata/restore ve referans SUT kabul paketi.
+- İnceleme bekleyen: G017 — İkinci SUT: farklı şemalı bağımsız Django REST API.
 - Engel: Yok.
-- Sıradaki uygun görev: G017 (TODO).
+- Sıradaki uygun görev: G018 (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -233,3 +233,15 @@ Kullanıcı `08510862fcb13c7edb252ac9cbf85d9da773b89c` teslimini onayladı. G015
 - Kabul: Referans SUT’de üç ayrı SQLite görünümü, CRUD/outbox atomikliği, seçici dispatch, koşu kapsamlı reset/state/events ve test token’ı, HOLD/RELEASE, DROP/DUPLICATE/REORDER, sağlıklı/kusurlu varyantlar ve recovery testleri geçti. Hedefli smoke 5/5. T08 Search healthy=DELETED/v3 ve faulty=ACTIVE/v2. Recovery, cache ve search için ayrı ayrı FAILED (deneme 1) → RESTORE ACK → DELIVERED (deneme 2) ve doğru projection verisi üretti. Diğer projection ilk denemede güncellendi.
 - Kontroller: Kök pytest 2, platform 39, referans SUT 75, ikinci SUT 2. Toplam 118 geçti. Yerel kurulum, üç referans alias migration kontrolü, üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı. README’de reset/state, smoke ve ACK ile toparlanma ölçüm akışı belgeli.
 - Devir: G016 REVIEW. G017 TODO ve başlatılmadı. Geçici hata teslim düzeyinde simüle edilir. Scheduler veya worker eklenmedi.
+
+### G016 inceleme onayı · 2026-12-13
+
+Kullanıcı `1e819d43e1464873f4dabac1ea1b2113aad3a626` teslimini onayladı. G016 `REVIEW → DONE` durumuna geçirildi.
+
+## G017 — İkinci SUT: farklı şemalı bağımsız Django REST API
+
+- Tarih: 2026-12-13. Rol: SUT. Dal: `main`.
+- Dosyalar: `sut_secondary/apps/profiles/` üye modeli, serializer, DRF görünümleri, rotalar, `0001_initial` migration’ı ve API testleriyle eklendi. İkinci SUT ayarları/URL’leri, TASKS ve PROGRESS güncellendi.
+- Sözleşme: `POST /v2/members/` ve `PATCH /v2/members/<uuid>/` girdisi `{"fullName":"Ada Test"}`. Çıktı `{"memberId":"<uuid>","fullName":"Ada Test","accountStatus":"ACTIVE"}`. `GET /v2/members/<uuid>/status/` üyeyi döndürür. `DELETE /v2/members/<uuid>/` satırı siler ve 204 döndürür. Sonraki durum sorgusu 404 olur. Üye tablosu bağımsız secondary.sqlite3 üzerinde.
+- Doğrulama: Canlı 127.0.0.1:8002 üzerinde POST → GET → PATCH → DELETE → GET sırası 201, 200, 200, 204, 404. Kök pytest 2, platform 39, referans SUT 75, ikinci SUT 9. Toplam 125 geçti, 7 yeni vaka dahil. Yerel kurulumda migration uygulandı, `migrate --check`, üç Django check, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
+- Devir: G017 REVIEW. G018 TODO ve başlatılmadı. İkinci SUT dış HTTP davranışlarıyla sınırlıdır. Outbox, projection ve hata enjeksiyonu bu hedefte yoktur.

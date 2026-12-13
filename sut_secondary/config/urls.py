@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -20,4 +20,5 @@ def health(request):
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("v2/", include("apps.profiles.urls")),
 ]
