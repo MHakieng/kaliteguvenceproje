@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G023 — Policy ve policy revision modelleri.
+- Son onaylanan görev: G024 — Beş politika kuralı doğrulaması.
 - Devam eden: Yok.
-- İnceleme bekleyen: G024 — Beş politika kuralı doğrulaması.
+- İnceleme bekleyen: G025 — Senaryo ve revizyon modelleri.
 - Engel: Yok.
-- Sıradaki uygun görev: G024 onayından sonra G025.
+- Sıradaki uygun görev: G025 onayından sonra G026.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -345,3 +345,18 @@ Kullanıcı `9136b5db20c9715c16c67bbe420f43f33846cf80` teslimini onayladı. G023
 - Örnek JSON: `{"schema_version":"1.0","domain":"USER_PROFILE","components":["primary","cache"],"rules":[{"code":"DELETE_PROPAGATION","enabled":true,"scope":["cache"],"deadline_ms":3000}]}`. 3000 ms yalnız örnek değerdir. Uygun süre test düzeneği ve ölçümlerle belirlenir.
 - Doğrulama: Politika paketi 17/17. `pytest -q` kökte 2 geçti. Ayrı ayarlarla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 96, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g024` kullanıldı. Toplam 182 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
 - Devir: G024 REVIEW, G025 TODO. Form ve serializer, sonraki politika ekranı ve REST görevlerinin kullanabileceği giriş bileşenleridir.
+
+
+### G024 inceleme onayı · 2026-12-13
+
+Kullanıcı `0c192ad1103ed6c9ca3970f6394dc8f038e7ede8` teslimini onayladı. G024 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G025 — Senaryo/revizyon ORM ve güvenli DSL doğrulaması
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/apps/scenarios/models.py` içinde `TestScenario` kod, ad, açıklama, öncelik, gerekli mod ve etkin revizyonu saklar. `ScenarioRevision` senaryo başına artan sürüm, JSON tanımı, SHA-256 özeti, frozen durumu ve kayıt zamanı taşır.
+- `services/validation.py` teknik belgedeki 14 DSL aksiyonunu ve kabul edilen argümanları doğrular. `CREATE` alias tanımlar. `UPDATE` ve `DELETE` tanımlanmış alias ister. Teslim, gözlem ve bekleme adımlarında tek varlık varsa alias örtüktür. Aksi durumda açık alias gerekir. `RESET` ve `CLEANUP` alias kapsamını temizler. Teslim seçiminde `event_type` ve `consumer` gerekir. Bekleme koşulları sabit adlardır. İsteğe bağlı `timeout_ms` negatif olmayan, `poll_interval_ms` pozitif tam sayı olmalıdır. Doğrulama adım ve alan konumunu hata iletisinde bildirir.
+- `services/snapshot.py` G023 yaklaşımıyla doğrulanmış tanımı ve etkin revizyon işaretçisini aynı transaction içinde saklar. SQLite yazma kilidi sürüm ayrılmadan önce alınır. `scenarios.0001_initial` içindeki UPDATE tetikleyicisi revizyonun yerinde değişmesini engeller. İleride tabloyu yeniden oluşturan bir SQLite migration tetikleyiciyi de yeniden oluşturmalıdır.
+- Doğrulama: Senaryo paketi 21/21. `pytest -q` kökte 2 geçti. Ayrı ayarlarla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 117, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g025` kullanıldı. Toplam 203 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
+- Devir: G025 REVIEW, G026 TODO. Katalog kayıtları tanımlarını `create_revision` ile kaydedebilir. Hedef yetenekleriyle uyumluluk ve çalıştırma sırası G027 ve sonraki görevlere aittir.

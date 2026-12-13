@@ -106,8 +106,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G021](#g021) | Referans SUT adapterı ve gözlem/fault mapping | P0 | G016, G020 | Motor | `DONE` | main / d5421a3 |
 | [G022](#g022) | İkinci SUT adapterı ve black-box özellik sınırı | P0 | G017, G020 | Motor | `DONE` | main / 5e85f7d |
 | [G023](#g023) | LifecyclePolicy ve değiştirilemez revizyon modeli | P0 | G018 | Platform | `DONE` | main / 9136b5d |
-| [G024](#g024) | Beş politika kuralı doğrulaması ve DRF/form girişi | P0 | G023, G005 | Platform | `REVIEW` | main |
-| [G025](#g025) | Senaryo/revizyon ORM ve güvenli DSL validasyonu | P0 | G018, G005 | Motor | `TODO` | — |
+| [G024](#g024) | Beş politika kuralı doğrulaması ve DRF/form girişi | P0 | G023, G005 | Platform | `DONE` | main / 0c192ad |
+| [G025](#g025) | Senaryo/revizyon ORM ve güvenli DSL validasyonu | P0 | G018, G005 | Motor | `REVIEW` | main |
 | [G026](#g026) | T01–T16 katalog seed ve bağımsız beklenen sonuç manifesti | P0 | G025, G024 | Motor | `TODO` | — |
 | [G027](#g027) | Senaryo planlayıcı, capability kontrolü ve skip kararı | P0 | G020, G024, G026 | Motor | `TODO` | — |
 | [G028](#g028) | Platform REST katalog/hedef/politika ortak sözleşmeleri | P0 | G019, G024, G027 | Platform | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | Codex (hazırlayan) | G025 | TODO → IN_PROGRESS → REVIEW | main | 203 pytest, senaryo doğrulaması ve değişmez revizyonlar doğrulandı. | G026 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G024 | REVIEW → DONE | main / 0c192ad | Kullanıcı incelemesi onaylandı. | G025 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G024 | TODO → IN_PROGRESS → REVIEW | main | 182 pytest, ortak kural doğrulaması ve revizyon kaydı doğrulandı. | G025 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G023 | REVIEW → DONE | main / 9136b5d | Kullanıcı incelemesi onaylandı. | G024 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G023 | TODO → IN_PROGRESS → REVIEW | main | 169 pytest, revizyon değişmezliği ve migration doğrulandı. | G024 TODO. |
