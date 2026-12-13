@@ -14,10 +14,12 @@ from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
 from apps.targets.connection import registry
 from apps.targets.models import TestTarget
 
-from ..models import ExecutionState, Observation, RunStep, TestRun
+from ..models import CleanupState, ExecutionState, Observation, RunStep, TestRun
+from .cleanup import cleanup_run
 from .faults import execute_delivery, fault_record
 from .poller import poll_observations, wait_for_time
-from .scheduler import finish_run, renew_lease
+from .recovery import begin_cleanup, cancellation_requested, finish_after_cleanup
+from .scheduler import renew_lease
 from .step_handlers import StepResult, execute_step, unsupported_reason
 
 
@@ -60,8 +62,7 @@ def _skip_step(step, worker_id, run_id, reason):
     result = StepResult(error_code=reason)
     if step.action in DELIVERY_CAPABILITIES:
         result.fault_action = fault_record(step.action, step.input_snapshot, run_id, correlation_id, skipped=True)
-    if _record_step(step, worker_id, RunStep.Status.SKIPPED, correlation_id, result):
-        finish_run(step.run_id, worker_id, reason=reason)
+    _record_step(step, worker_id, RunStep.Status.SKIPPED, correlation_id, result)
 
 
 def execute_run(run: TestRun, worker_id: str) -> None:
@@ -69,16 +70,34 @@ def execute_run(run: TestRun, worker_id: str) -> None:
     run_deadline = deadline_ns(run_started_ns, run.timeout_budget_ms)
     steps = list(run.steps.all())
     run_id = RunId(str(run.pk))
+    cleanup_step = None
+
+    def finalize(reason=""):
+        if not begin_cleanup(run.pk, worker_id):
+            return
+        state, details = cleanup_run(run, worker_id)
+        if cleanup_step is not None:
+            status = RunStep.Status.ERROR if state == CleanupState.FAILED else RunStep.Status.COMPLETED
+            result = StepResult(output=details, error_code=details["reason"] if status == RunStep.Status.ERROR else "")
+            _record_step(cleanup_step, worker_id, status, CorrelationId(f"{run_id}:{cleanup_step.index}"), result)
+        finish_after_cleanup(run.pk, worker_id, reason, state, details)
+
+    if cancellation_requested(run.pk):
+        finalize()
+        return
     if not steps or any(step.status != RunStep.Status.PENDING for step in steps):
-        finish_run(run.pk, worker_id, reason="INVALID_RUN_STEPS")
+        finalize("INVALID_RUN_STEPS")
         return
 
-    for step in steps:
+    for index, step in enumerate(steps):
         reason = unsupported_reason(step.action, step.input_snapshot)
         if step.action in DELIVERY_CAPABILITIES and run.mode != TestTarget.Mode.INSTRUMENTED:
             reason = SKIPPED_UNSUPPORTED_CAPABILITY
+        if step.action == "CLEANUP" and index != len(steps) - 1:
+            reason = "CLEANUP_MUST_BE_LAST"
         if reason:
             _skip_step(step, worker_id, run_id, reason)
+            finalize(reason)
             return
 
     if not renew_lease(run.pk, worker_id):
@@ -92,7 +111,7 @@ def execute_run(run: TestRun, worker_id: str) -> None:
     instrumented = run.mode == TestTarget.Mode.INSTRUMENTED
 
     def keep_lease():
-        return renew_lease(run.pk, worker_id)
+        return renew_lease(run.pk, worker_id) and not cancellation_requested(run.pk)
     try:
         config = AdapterConfig(
             snapshot["base_url"], snapshot["endpoint_paths"], snapshot["response_mapping"], snapshot["auth_env_key"],
@@ -112,15 +131,23 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                 for step in fault_steps:
                     if {Capability.EVENT_TRACE, DELIVERY_CAPABILITIES[step.action]} - supported:
                         _skip_step(step, worker_id, run_id, SKIPPED_UNSUPPORTED_CAPABILITY)
+                        finalize(SKIPPED_UNSUPPORTED_CAPABILITY)
                         return
             with transaction.atomic():
                 if not renew_lease(run.pk, worker_id):
                     return
                 TestRun.objects.filter(pk=run.pk).update(execution_state=ExecutionState.RUNNING)
             for step in steps:
+                if cancellation_requested(run.pk):
+                    break
                 correlation_id = CorrelationId(f"{run_id}:{step.index}")
                 if not _record_step(step, worker_id, RunStep.Status.RUNNING, correlation_id, StepResult()):
                     return
+                if cancellation_requested(run.pk):
+                    break
+                if step.action == "CLEANUP":
+                    cleanup_step = step
+                    break
                 try:
                     params = step.input_snapshot
                     action = step.action
@@ -145,6 +172,7 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                                 raise ValueError("Timed release requires an acknowledged hold.")
                             release_at = deadline_ns(started_hold, params["hold_ms"])
                             if not wait_for_time(min(run_deadline, release_at), keep_lease):
+                                finalize()
                                 return
                         if deadline_reached(run_deadline, monotonic_now_ns()):
                             result = StepResult(error_code="RUN_TIMEOUT")
@@ -178,15 +206,18 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                 status = RunStep.Status.ERROR if result.error_code else RunStep.Status.COMPLETED
                 if result.error_code == SKIPPED_UNSUPPORTED_CAPABILITY:
                     status = RunStep.Status.SKIPPED
+                if result.error_code == "WORKER_LEASE_LOST" and cancellation_requested(run.pk):
+                    status = RunStep.Status.CANCELLED
+                    result.error_code = "CANCEL_REQUESTED"
                 if not _record_step(step, worker_id, status, correlation_id, result):
                     return
                 if result.error_code:
-                    finish_run(run.pk, worker_id, reason=result.error_code)
+                    finalize(result.error_code)
                     return
     except DataJourneyError as exc:
-        finish_run(run.pk, worker_id, reason=exc.code.value)
+        finalize(exc.code.value)
         return
     except (KeyError, TypeError, ValueError):
-        finish_run(run.pk, worker_id, reason="INVALID_TARGET_SNAPSHOT")
+        finalize("INVALID_TARGET_SNAPSHOT")
         return
-    finish_run(run.pk, worker_id)
+    finalize()

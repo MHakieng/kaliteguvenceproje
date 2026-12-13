@@ -3,7 +3,7 @@ from uuid import UUID
 from common.api_errors import ScenarioCapabilitiesUnavailable, ScenarioCapabilityError
 from django.core.exceptions import ValidationError as DomainValidationError
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 
@@ -18,7 +18,8 @@ from apps.targets.validators import (
     validate_response_mapping,
 )
 
-from ..models import RunStep, TestRun
+from ..models import CleanupState, RunStep, TestRun
+from .recovery import TargetCleanupBlocked
 
 _DEFAULT_TIMEOUT_BUDGET_MS = 60_000
 
@@ -54,6 +55,10 @@ def queue_run(
     except DomainValidationError as exc:
         raise ValidationError({"target_id": exc.messages}) from None
 
+    if TestRun.objects.filter(cleanup_state=CleanupState.FAILED).filter(
+        Q(target=target) | Q(target_snapshot__base_url=base_url)
+    ).exists():
+        raise TargetCleanupBlocked()
     capabilities = current_target_capabilities(target)
     if capabilities is None:
         raise ScenarioCapabilitiesUnavailable()

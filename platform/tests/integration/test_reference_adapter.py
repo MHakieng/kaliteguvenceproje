@@ -202,6 +202,11 @@ def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, d
         ],
     })
     run = queue_run(requested_by=owner, target_id=target.pk, policy_revision_id=revision.pk, scenario_code=scenario.code)
+    other_run_id = RunId(str(uuid4()))
+    other_entity = live_adapter.create_entity(
+        {"display_name": "Other synthetic", "email_fake": "other@example.test"},
+        CorrelationId("other-run"), run_id=other_run_id,
+    )
     output = StringIO()
     call_command("run_test_worker", "--once", stdout=output)
     run.refresh_from_db()
@@ -214,10 +219,14 @@ def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, d
     assert list(run.observations.order_by("step__index").values_list("state", "entity_version")) == [
         (EntityState.ACTIVE, 1), (EntityState.DELETED, 3),
     ]
-    history = live_adapter.read_event_trace(RunId(str(run.pk)))
+    history = run.cleanup_result["event_trace"]
+    assert run.cleanup_state == "COMPLETED"
     assert len(history) == 6
-    assert {row.correlation_id for row in history} == {f"{run.pk}:{index}" for index in (1, 3, 4)}
-    assert {row.entity_id for row in history} == {steps[1].output_snapshot["entity_ref"]["entity_id"]}
+    assert {row["correlation_id"] for row in history} == {f"{run.pk}:{index}" for index in (1, 3, 4)}
+    assert {row["entity_id"] for row in history} == {steps[1].output_snapshot["entity_ref"]["entity_id"]}
+    assert not live_adapter.read_event_trace(RunId(str(run.pk)))
+    assert live_adapter.read_entity(other_entity, run_id=other_run_id).state == EntityState.ACTIVE
+
 
 
 def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None):

@@ -163,3 +163,36 @@ def test_step_creation_failure_rolls_back_the_run(setup_run):
     ):
         client.post(RUNS, _body(target, revision), format="json")
     assert not Run.objects.exists() and not RunStep.objects.exists()
+
+
+def test_cancel_and_status_are_owner_scoped_and_queued_cancel_is_repeatable(setup_run, django_user_model):
+    client, _, target, revision = setup_run
+    queued = client.post(RUNS, _body(target, revision), format="json").json()
+    url = f"{RUNS}{queued['run_id']}/cancel/"
+    assert APIClient().post(url).status_code == 403
+    other = APIClient()
+    other.force_login(django_user_model.objects.create_user(username="other-canceller"))
+    assert other.post(url).status_code == 404
+    assert other.get(queued["status_url"]).status_code == 404
+    assert client.post(f"{RUNS}not-a-uuid/cancel/").status_code == 404
+    cancelled = client.post(url)
+    assert cancelled.status_code == 200 and cancelled.json()["execution_state"] == "CANCELLED"
+    assert cancelled.json()["cleanup_state"] == "SKIPPED"
+    assert client.post(url).json() == cancelled.json() == client.get(queued["status_url"]).json()
+    assert set(RunStep.objects.values_list("status", flat=True)) == {"CANCELLED"}
+
+
+def test_cleanup_failure_blocks_new_runs_on_same_origin(setup_run):
+    client, owner, target, revision = setup_run
+    queued = client.post(RUNS, _body(target, revision), format="json").json()
+    Run.objects.filter(pk=queued["run_id"]).update(
+        execution_state=ExecutionState.ERROR, cleanup_state="FAILED", cleanup_result={"reason": "CLEANUP_UNVERIFIED"},
+    )
+    alias = Target.objects.create(
+        owner=owner, name="Same origin", kind=target.kind, mode=target.mode,
+        base_url=target.base_url, adapter_key=target.adapter_key,
+    )
+    for selected in (target, alias):
+        blocked = client.post(RUNS, _body(selected, revision), format="json")
+        assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "TARGET_CLEANUP_BLOCKED"
+    assert Run.objects.count() == 1

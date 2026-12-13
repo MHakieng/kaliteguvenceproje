@@ -50,7 +50,7 @@ Worker'ı üç servisle birlikte başlatmak için `start --worker` kullanın. Ya
 .\.venv\Scripts\python.exe platform/manage.py run_test_worker --once
 ```
 
-Worker, temel RESET, CRUD ve tek seferlik gözlem adımlarını çalıştırır. Plan henüz uygulanmamış bir adım içeriyorsa worker bu adımı `SKIPPED` kaydeder ve koşuyu hedefe çağrı yapmadan `ERROR` ile kapatır. Kesintiden sonra 30 saniyelik lease sona erdiğinde worker koşuyu `ERROR / WORKER_LEASE_EXPIRED` durumuna alır. Test sonucu boş kalır.
+Worker, RESET, CRUD, desteklenen fault ad?mlar? ve s?reli g?zlemleri ?al??t?r?r. Ko?u tamamland???nda, hata verdi?inde veya iptal edildi?inde worker ko?uya ait kay?tlar? temizler. Do?rulanamayan temizlik ayn? hedefte yeni ko?ular? engeller. Ayr?nt?lar ve devralma komutlar? [HANDOVER.md](HANDOVER.md) dosyas?ndad?r.
 
 ## Kalite kontrolleri
 

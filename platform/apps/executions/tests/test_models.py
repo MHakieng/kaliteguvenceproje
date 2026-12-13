@@ -16,7 +16,8 @@ from apps.executions.models import (
     RunStep,
 )
 from apps.executions.models import TestRun as Run
-from apps.executions.services.scheduler import claim_next_run, finish_run
+from apps.executions.services.recovery import begin_cleanup, finish_after_cleanup
+from apps.executions.services.scheduler import claim_next_run
 from apps.policies.models import LifecyclePolicy
 from apps.policies.services.snapshot import create_revision as create_policy_revision
 from apps.scenarios.models import TestScenario as Scenario
@@ -173,8 +174,9 @@ def test_concurrent_claims_cannot_overlap_on_the_same_target(run):
     run.refresh_from_db()
     next_run.refresh_from_db()
     assert run.execution_state == ExecutionState.PREPARING and next_run.execution_state == ExecutionState.QUEUED
-    assert not finish_run(run.pk, "different-worker")
-    assert finish_run(run.pk, run.lease.worker_id, reason="TEST_ABORT")
+    assert not begin_cleanup(run.pk, "different-worker")
+    assert begin_cleanup(run.pk, run.lease.worker_id)
+    assert finish_after_cleanup(run.pk, run.lease.worker_id, "TEST_ABORT", "SKIPPED", {})
     assert claim_next_run("new-worker")[0].pk == next_run.pk
 
 
@@ -184,7 +186,7 @@ def test_expired_lease_is_recovered_without_replaying_interrupted_run(run):
     assert claimed.pk == run.pk and recovered == 0
     now = timezone.now()
     RunLease.objects.filter(run=run).update(leased_at=now - timedelta(seconds=40), expires_at=now - timedelta(seconds=1))
-    assert not finish_run(run.pk, "old-worker")
+    assert not begin_cleanup(run.pk, "old-worker")
     claimed, recovered = claim_next_run("replacement")
     run.refresh_from_db()
     assert claimed.pk == next_run.pk and recovered == 1
@@ -295,3 +297,129 @@ def test_worker_skips_fault_when_target_cannot_authorize_it(run, monkeypatch, in
     assert run.test_outcome is None
     fault = run.fault_actions.get()
     assert fault.status == FaultAction.Status.SKIPPED and fault.ack_json == {}
+
+
+def test_worker_honors_cancel_after_inflight_create_and_cleans_only_returned_id(run, monkeypatch):
+    from apps.executions.services.orchestrator import execute_run
+    from apps.executions.services.recovery import request_cancel
+    from common.errors import DataJourneyError, ErrorCode
+    from common.schemas import EntityId, EntityRef
+
+    deleted = []
+    entity = EntityRef(EntityId("owned-by-run"))
+
+    class Secondary:
+        def healthcheck(self):
+            pass
+
+        def create_entity(self, payload, correlation_id, *, run_id):
+            pending = request_cancel(run_id, run.requested_by)
+            assert pending.execution_state == ExecutionState.RUNNING
+            assert RunLease.objects.filter(run_id=run_id).exists()
+            return entity
+
+        def read_entity(self, entity, *, run_id):
+            return SimpleNamespace(
+                availability=Availability.AVAILABLE,
+                state=EntityState.ABSENT if deleted else EntityState.ACTIVE,
+            )
+
+        def delete_entity(self, selected, correlation_id, *, run_id):
+            deleted.append(selected)
+            raise DataJourneyError(ErrorCode.TIMEOUT, "The delete reply was lost.")
+
+    monkeypatch.setattr("apps.executions.services.orchestrator.registry.build", lambda *args: Secondary())
+    RunStep.objects.create(run=run, index=0, action="CREATE", input_snapshot={"alias": "u"})
+    RunStep.objects.create(run=run, index=1, action="UPDATE", input_snapshot={"alias": "u", "profile": {}})
+    claimed, _ = claim_next_run("worker")
+    execute_run(claimed, "worker")
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.CANCELLED and run.terminal_reason == "CANCEL_REQUESTED"
+    assert run.cleanup_state == "COMPLETED" and deleted == [entity]
+    assert list(run.steps.values_list("status", flat=True)) == ["COMPLETED", "CANCELLED"]
+    assert not RunLease.objects.filter(run=run).exists()
+
+
+def test_ambiguous_create_is_not_retried_and_blocks_waiting_runs(run, monkeypatch):
+    from apps.executions.services.orchestrator import execute_run
+    from common.errors import DataJourneyError, ErrorCode
+
+    create_calls = []
+
+    class Secondary:
+        def healthcheck(self):
+            pass
+
+        def create_entity(self, payload, correlation_id, *, run_id):
+            create_calls.append(run_id)
+            raise DataJourneyError(ErrorCode.TIMEOUT, "The create reply was lost.")
+
+    monkeypatch.setattr("apps.executions.services.orchestrator.registry.build", lambda *args: Secondary())
+    waiting = _another_run(run)
+    RunStep.objects.create(run=run, index=0, action="CREATE", input_snapshot={"alias": "u"})
+    claimed, _ = claim_next_run("worker")
+    execute_run(claimed, "worker")
+    run.refresh_from_db()
+    assert create_calls == [str(run.pk)]
+    assert run.execution_state == ExecutionState.ERROR and run.terminal_reason == "TIMEOUT"
+    assert run.cleanup_state == "FAILED" and run.cleanup_result["unconfirmed_create"]
+    assert claim_next_run("worker") == (None, 0)
+    waiting.refresh_from_db()
+    assert waiting.execution_state == ExecutionState.QUEUED
+
+
+def test_cleanup_failure_preserves_outcome_and_observations(run):
+    observation = Observation.objects.create(
+        run=run, entity_ref="synthetic", component="primary", observed_at=timezone.now(),
+        elapsed_ms=0, availability=Availability.AVAILABLE, state=EntityState.ACTIVE,
+    )
+    Run.objects.filter(pk=run.pk).update(test_outcome=VerdictStatus.FAIL)
+    claimed, _ = claim_next_run("worker")
+    assert begin_cleanup(claimed.pk, "worker")
+    assert finish_after_cleanup(claimed.pk, "worker", "", "FAILED", {"reason": "TIMEOUT"})
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome == VerdictStatus.FAIL
+    assert run.observations.get() == observation and run.cleanup_state == "FAILED"
+
+
+def test_expired_dirty_run_is_quarantined_and_not_replayed(run):
+    waiting = _another_run(run)
+    claimed, _ = claim_next_run("old-worker")
+    now = timezone.now()
+    RunStep.objects.create(run=run, index=0, action="CREATE", started_at=now, status=RunStep.Status.RUNNING)
+    RunLease.objects.filter(run=run).update(leased_at=now - timedelta(seconds=40), expires_at=now - timedelta(seconds=1))
+    assert claimed.pk == run.pk
+    assert claim_next_run("replacement") == (None, 1)
+    run.refresh_from_db()
+    waiting.refresh_from_db()
+    assert run.execution_state == ExecutionState.ERROR and run.cleanup_state == "FAILED"
+    assert waiting.execution_state == ExecutionState.QUEUED
+    assert not RunLease.objects.filter(run=run).exists()
+
+
+def test_reference_reset_retries_only_the_scoped_idempotent_operation(run, monkeypatch):
+    from apps.executions.services.cleanup import cleanup_run
+    from common.errors import DataJourneyError, ErrorCode
+
+    calls = []
+
+    class Reference:
+        def read_event_trace(self, run_id):
+            return ()
+
+        def reset_fixture(self, run_id):
+            calls.append(run_id)
+            if len(calls) == 1:
+                raise DataJourneyError(ErrorCode.CONNECTION_ERROR, "Lost reset reply.")
+            return SimpleNamespace(removed={"primary": 1})
+
+    data = {field.attname: getattr(run, field.attname) for field in Run._meta.concrete_fields if not field.primary_key}
+    data["mode"] = "INSTRUMENTED"
+    Run.objects.filter(pk=run.pk).update(execution_state=ExecutionState.CANCELLED)
+    run = Run.objects.create(**data)
+    RunStep.objects.create(run=run, index=0, action="CREATE", started_at=timezone.now())
+    monkeypatch.setattr("apps.executions.services.cleanup.registry.build", lambda *args: Reference())
+    claim_next_run("worker")
+    assert begin_cleanup(run.pk, "worker")
+    assert cleanup_run(run, "worker") == ("COMPLETED", {"removed": {"primary": 1}, "event_trace": []})
+    assert calls == [str(run.pk), str(run.pk)]

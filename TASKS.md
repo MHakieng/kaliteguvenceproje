@@ -116,8 +116,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G031](#g031) | Tek worker, lease, hedef kilidi ve worker hatası toparlama | P0 | G029, G030 | Motor | `DONE` | main / 508277a |
 | [G032](#g032) | Orchestrator ve temel CRUD/RESET step handlerları | P0 | G021, G022, G030, G031 | Motor | `DONE` | main / 1cd2741 |
 | [G033](#g033) | Fault/sequence step handlerları ve yetenek güvenliği | P0 | G032, G021 | Motor | `DONE` | main / 4e5c105 |
-| [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `REVIEW` | main |
-| [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `TODO` | — |
+| [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `DONE` | main / a569c4c |
+| [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `REVIEW` | main |
 | [G036](#g036) | LIFE-Oracle saf çekirdek, verdict modelleri ve aggregation | P0 | G005, G024, G029 | Motor | `TODO` | — |
 | [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `TODO` | — |
 | [G038](#g038) | R2 NO_RESURRECTION ve silme sonrası gözlem penceresi | P0 | G034, G036 | Motor | `TODO` | — |
@@ -740,6 +740,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-14 | Codex (hazırlayan) | G035 | TODO → IN_PROGRESS → REVIEW | main | 263 pytest, cleanup, iptal ve ekip devri doğrulandı. | G036 TODO. |
+| 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G034 | REVIEW → DONE | main / a569c4c | Kullanıcı incelemesi onaylandı. | G035 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G034 | TODO → IN_PROGRESS → REVIEW | main | 256 pytest, sahte saat ve gerçek HTTP ile süreli gözlem doğrulandı. | G035 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G033 | REVIEW → DONE | main / 4e5c105 | Kullanıcı incelemesi onaylandı. | G034 başlatıldı. |
 | 2026-12-13 | Codex (hazırlayan) | G033 | TODO → IN_PROGRESS → REVIEW | main | 247 pytest, T08 sağlıklı ve kusurlu HTTP gözlemleri doğrulandı. | G034 TODO. |

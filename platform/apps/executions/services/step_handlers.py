@@ -14,7 +14,7 @@ from ..models import FaultAction
 from .faults import DISPATCH_VARIANTS
 from .observation import capture_observations
 
-_SUPPORTED = {"RESET", "CREATE", "READ", "UPDATE", "DELETE", "OBSERVE", "WAIT_UNTIL"}
+_SUPPORTED = {"RESET", "CREATE", "READ", "UPDATE", "DELETE", "OBSERVE", "WAIT_UNTIL", "CLEANUP"}
 
 
 @dataclass

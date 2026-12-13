@@ -1,0 +1,61 @@
+﻿# DataJourney ekip devri
+
+DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme sonrasında farklı sistem görünümlerinde tutarlı kalıp kalmadığını test eder. Silme yayılımı, verinin yeniden görünmesi, eski sürümün güncel veriyi ezmesi, yakınsama ve geçici arıza sonrası toparlanma başlıca senaryolardır.
+
+## Mevcut durum
+
+- G001–G034 onaylandı. G035 incelemede. İnceleme kaydından sonra **G036 — LIFE-Oracle saf çekirdek ve aggregation** ile devam edin.
+- Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Git yerel kullanılıyor.
+- Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
+
+| Proje | Port | Sorumluluk |
+| --- | --- | --- |
+| `platform` | 8000 | Hedef kaydı ve capability snapshot, politika ve senaryo revizyonları, REST, kuyruk, worker ve koşu gözlemleri |
+| `sut_reference` | 8001 | Profil REST API, transactional outbox, dispatcher, primary/cache/search SQLite görünümleri ve token korumalı test kontrolü |
+| `sut_secondary` | 8002 | Ayrı SQLite üzerinde üye CRUD ve black-box gözlem |
+
+Platformda `targets` bağlantı ayarlarını yönetir. `policies` kural tanımlarını ve sabit politika revizyonlarını tutar. `scenarios` katalog, DSL, revizyon ve planlama işlerini yapar. `executions` koşu API’si, lease, adımlar, polling, fault, iptal ve cleanup sahibidir. `evaluations`, `evidence` ve `dashboard` ilerideki Oracle, rapor ve UI çalışmalarını barındırır. `platform/common` paylaşılan veri sözleşmeleri, izinli HTTP ve adapterları içerir.
+
+## İlk çalıştırma
+
+Proje kökünde PowerShell kullanın. `setup` bağımlılıkları kurar ve platform, referans SUT’nin üç SQLite alias’ı ve ikinci SUT için migration uygular. Eksik `.env` dosyasını `.env.example` üzerinden oluşturur.
+
+```powershell
+python scripts/local.py setup
+$python = '.\.venv\Scripts\python.exe'
+& $python platform/manage.py migrate --noinput
+& $python platform/manage.py load_scenario_catalog
+& $python scripts/local.py start --worker
+```
+
+Referans SUT test kontrolü için yerel `.env` içinde `LOCAL_TEST_MODE=True` ve `SUT_REFERENCE_TEST_TOKEN` için yerel bir değer tanımlayın. Hedef kaydında yalnız değişken adını saklayın. SUT migration’ları değiştiğinde `setup` tekrar çalıştırılabilir. Ayrı terminalde `& $python scripts/local.py smoke` ile üç HTTP servisini kontrol edin. `Ctrl+C` denetleyicinin başlattığı süreçleri durdurur. Portlar ve ayrıntılı kurulum [README.md](README.md) dosyasında.
+
+## Testler
+
+```powershell
+& $python -m pytest -q
+foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
+    & $python -m pytest -q -o "pythonpath=$project" --ds=config.settings.test $project
+    if ($LASTEXITCODE) { break }
+    & $python "$project/manage.py" check
+    & $python "$project/manage.py" makemigrations --check --dry-run
+}
+& .\.venv\Scripts\ruff.exe check .
+```
+
+Windows geçici klasörü erişimi kısıtlıysa platform pytest çağrısına `--basetemp=.pytest_cache/platform-tests` ekleyin. Katalog testleri JSON sözleşmesini doğrular. Gerçek HTTP testleri ayrı Django süreçleri ve izole test veritabanları kullanır.
+
+## Devralırken dikkat edilecekler
+
+- Katalog `scenario_catalog/` altında 12 P0 ve 4 P1 senaryosunu içerir. Beklenen sonuçlar `docs/experiments/ground_truth.json` dosyasında bağımsız tutulur. Yükleyici, değişmeyen tanıma tekrar revizyon açmaz.
+- Worker; temel CRUD, kontrollü fault/dispatch, monotonic polling ve koşuya özel cleanup çalıştırır. T08 sağlıklı ve kusurlu sıraları gerçek referans HTTP gözlemleriyle doğrulandı. `EVALUATE` ve ürün kararları G036 ve sonraki görevlerde bağlanacak. T11 kusurlu duplicate ve T14 gözlem kesintisi fixture bağlantıları, tam katalog E2E kabulü, replay, raporlar ve dashboard bekliyor.
+- `execution_state` işleyişi, `test_outcome` ürün kararını gösterir. Cleanup hata ayrıntısı ayrıdır. Referans olay izi reset öncesinde `cleanup_result.event_trace` altında korunur. G042 bu izi kanıt tabakasına bağlayabilir. Black-box cleanup yalnız CREATE yanıtında kaydedilen kimlikleri kullanır. Belirsiz CREATE ve doğrulanamayan cleanup hedefi bloke eder. Gözlemler ve adım kayıtları korunur.
+- [TASKS.md](TASKS.md) görev durumlarının kaynağıdır. İnceleme sonrası DONE, geliştirme tesliminde REVIEW kullanın. [PROGRESS.md](PROGRESS.md) dosyasına kararları, çalıştırılan komutları, gerçek sonuçları ve devri ekleyin. G036–G061 yeni ekip üyesine aittir.
+
+## Kaynaklar ve kalan aşamalar
+
+- [Django Teknik Mimari V2](docs/technical/DataJourney_Django_Teknik_Kapsam_Mimari_V2.pdf) teknik sözleşmeler, özellikle 10–12 ve 19–22. bölümler.
+- [Ana Kapsam V4](docs/product/DataJourney_Proje_Ana_Kapsam_Master_V4.pdf) ürün kapsamı, T01–T16 ve kabul ölçütleri.
+- [Nihai Kapsam V3.1](docs/product/DataJourney_Nihai_Kapsam_Raporu_V3_1.pdf) önceki kapsam ve kararların bağlamı.
+
+G036–G041 Oracle çekirdeği, R1–R5 ve karar kaydı. G042–G045 kanıt, timeline, rapor ve replay. G046–G049 senaryo kabulü. G050–G055 arayüz, ölçüm, regresyon ve teslim. G056–G059 P1 iyileştirmeleri. G060–G061 P2 seçenekleri.

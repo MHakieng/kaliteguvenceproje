@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G033 — Fault ve sequence adımları.
+- Son onaylanan görev: G034 — Polling ve deadline.
 - Devam eden: Yok.
-- İnceleme bekleyen: G034 — Polling ve deadline.
+- İnceleme bekleyen: G035 — Cleanup, cancel, retry ve ekip devri.
 - Engel: Yok.
-- Sıradaki uygun görev: G034 onayından sonra G035.
+- Sıradaki uygun görev: G035 onayından sonra G036, yeni ekip üyesi.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -502,3 +502,19 @@ Kullanıcı `4e5c10511ef2b88416ed2c05f610aff1ed5a40a5` teslimini onayladı. G033
 - Doğrulama: Odaklı yürütme ve referans HTTP paketi 42/42. Sahte saat testleri zamanında/geç eşleşme, geç gelen yanıt, deadline aşımı, timeout, pencere, koşu bütçesi ve deneme sınırını doğruladı. Gerçek referans HTTP testleri süreli RELEASE ile iki yakınsama sonucunu ve T08'in bekleme/gözlem penceresini doğruladı.
 - Tam regresyonda kök 2, platform 170, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 256 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g034 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G034 REVIEW, G035 TODO. Adımın tamamlanması gözlem sürecinin sonuçlandığını gösterir. Oracle değerlendirmesi, daha sonra kalıcı gözlemler ve zaman bilgilerini kullanmalıdır.
+
+
+### G034 inceleme onayı · 2026-12-13
+
+Kullanıcı `a569c4c8172aadc3898dee943b7ec7878f11e416` teslimini onayladı. G034 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G035 — Cleanup, cancel, retry ve ekip devri
+
+- Dal: `main`. `POST /api/v1/runs/<id>/cancel/` kuyruktaki koşuyu hemen iptal eder. Çalışan koşuda istek kaydedilir ve worker, sürmekte olan çağrıdan sonraki güvenli noktada durur. `GET /api/v1/runs/<id>/status/` durum, ilerleme ve temizlik özeti sunar. Her iki uç kullanıcıya kapsamlanır ve mevcut oturum/CSRF kurallarını kullanır.
+- Worker koşuyu tamamladığında, hata aldığında veya iptal ettiğinde temizliği ayrı bütçeyle yürütür. Referans hedefte normalize olay izi reset öncesi saklanır ve yalnız koşu UUID’si resetlenir. Black-box hedefte yalnız başarılı CREATE yanıtıyla doğrulanan kimlikler okunur ve temizlenir. Belirsiz DELETE sonucu GET ile doğrulanır. CREATE/DELETE otomatik yinelenmez. Geçici bağlantı hatasında idempotent GET ve koşuya özel reset bir kez yeniden denenebilir.
+- Temizlik sonucu yürütme durumundan ve ürün kararından ayrı saklanır. Gözlem ve kanıt kayıtları korunur. Doğrulanamayan temizlik veya CREATE başlamışken lease kaybı aynı hedefi ve origin’i bloke eder. Kaybedilen lease’in koşusu otomatik tekrar yürütülmez. Karantinanın otomatik kaldırılması ve yeni-run replay ileriki kapsamdadır.
+- `executions.0002_cancel_and_cleanup_result` geliştirici veritabanına uygulandı. README güncellendi. `HANDOVER.md` kaynak bağlantıları, kurulum komutları ve G036 devir noktası doğrulandı.
+
+- Doğrulama: Odaklı paket 53 geçti. Tam regresyonda kök 2, platform 177, referans SUT 75 ve ikinci SUT 9 olmak üzere 263 pytest geçti. Windows geçici klasör erişimi kısıtlı olduğundan platform için `pytest -q --basetemp=.pytest_cache/g035-final -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff kontrolleri başarılı.
+- Devir: G035 REVIEW, G036 TODO. Yeni ekip üyesi başlangıç için `HANDOVER.md` dosyasını kullanabilir.

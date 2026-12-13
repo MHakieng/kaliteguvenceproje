@@ -13,7 +13,6 @@ DELIVERY_CAPABILITIES = {
 }
 _ACTION_CAPABILITIES = {
     "RESET": Capability.RESET,
-    "CLEANUP": Capability.RESET,
     "CREATE": Capability.CREATE,
     "READ": Capability.READ,
     "UPDATE": Capability.UPDATE,
@@ -32,6 +31,11 @@ def required_capabilities(definition: dict, required_mode: str) -> frozenset[Cap
         capability = _ACTION_CAPABILITIES.get(action)
         if capability is not None:
             required.add(capability)
+        if action == "CLEANUP":
+            if required_mode == TestScenario.Mode.INSTRUMENTED:
+                required.add(Capability.RESET)
+            else:
+                required.update((Capability.READ, Capability.DELETE))
         if action in DELIVERY_CAPABILITIES:
             required.add(Capability.EVENT_TRACE)
         if action in {"OBSERVE", "WAIT_UNTIL"}:

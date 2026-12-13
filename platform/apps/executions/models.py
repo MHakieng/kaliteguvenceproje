@@ -53,6 +53,8 @@ class TestRun(models.Model):
         max_length=10, choices=ExecutionState.choices, default=ExecutionState.QUEUED, db_index=True
     )
     test_outcome = models.CharField(max_length=12, choices=_OUTCOMES, null=True, blank=True)
+    cancel_requested_at = models.DateTimeField(null=True, blank=True)
+    cleanup_result = models.JSONField(null=True, blank=True)
     cleanup_state = models.CharField(max_length=9, choices=CleanupState.choices, default=CleanupState.PENDING)
     terminal_reason = models.TextField(blank=True)
     attempt_no = models.PositiveIntegerField(default=1)
