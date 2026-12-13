@@ -28,7 +28,8 @@ def test_catalog_and_independent_expectations_cover_all_scenarios():
     assert hold < delete < release
     assert t08["steps"][hold]["entity_version"] == t08["steps"][release]["entity_version"] == 2
     assert t08["steps"][release - 1]["action"] == "OBSERVE"
-    assert t08["variants"]["faulty"]["step"] == release + 1
+    assert t08["steps"][release + 1]["action"] == "DISPATCH"
+    assert t08["variants"]["faulty"]["step"] == release + 2
     assert manifest["scenarios"]["T08"]["healthy"]["statuses"] == ["PASS"]
     assert manifest["scenarios"]["T08"]["faulty"]["statuses"] == ["FAIL"]
     assert manifest["scenarios"]["T14"]["faulty"]["statuses"] == ["INCONCLUSIVE"]
@@ -62,7 +63,7 @@ def test_catalog_rejects_invalid_policy_before_saving_and_versions_valid_changes
         load_catalog(directory)
     assert ScenarioRevision.objects.count() == 16
     entry["definition"]["policy"]["rules"][0]["observation_window_ms"] = 4000
-    entry["definition"]["steps"][9]["window_ms"] = 4000
+    next(step for step in entry["definition"]["steps"] if "window_ms" in step)["window_ms"] = 4000
     file.write_text(json.dumps(entry), encoding="utf-8")
     assert load_catalog(directory) == (16, 1)
     row.refresh_from_db()

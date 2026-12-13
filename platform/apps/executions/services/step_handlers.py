@@ -11,6 +11,11 @@ from common.schemas import (
     RunId,
 )
 
+from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
+
+from ..models import FaultAction
+from .faults import DISPATCH_VARIANTS
+
 _SUPPORTED = {"RESET", "CREATE", "READ", "UPDATE", "DELETE", "OBSERVE"}
 _TRANSPORT_ERRORS = {ErrorCode.CONNECTION_ERROR, ErrorCode.TIMEOUT, ErrorCode.OBSERVATION_UNAVAILABLE}
 
@@ -20,12 +25,20 @@ class StepResult:
     output: dict = field(default_factory=dict)
     observations: list[NormalizedObservation] = field(default_factory=list)
     error_code: str = ""
+    fault_action: FaultAction | None = None
 
 
 def unsupported_reason(action: str, params: dict) -> str:
     if action == "EVALUATE":
         # G036 connects policy evaluation here.
         return "EVALUATION_NOT_IMPLEMENTED"
+    if action in DELIVERY_CAPABILITIES:
+        fixture = params.get("fixture")
+        if params.get("hold_ms") or fixture is not None and (
+            action != "DISPATCH" or fixture not in DISPATCH_VARIANTS
+        ):
+            return "STEP_NOT_IMPLEMENTED"
+        return ""
     if action not in _SUPPORTED or "fixture" in params or params.get("window_ms"):
         return "STEP_NOT_IMPLEMENTED"
     return ""

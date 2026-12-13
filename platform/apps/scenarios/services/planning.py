@@ -19,10 +19,11 @@ _EXPECTED_DELIVERY_STATE = {
     "DROP_DELIVERY": {"pending", "held"},
     "SET_FAILURE": {"pending"},
     "RESTORE_PROCESSING": {"failure_armed"},
+    "DISPATCH": {"pending", "failure_armed"},
 }
 _NEXT_DELIVERY_STATE = {
     "HOLD_DELIVERY": "held",
-    "RELEASE_DELIVERY": "released",
+    "RELEASE_DELIVERY": "pending",
     "DROP_DELIVERY": "dropped",
     "SET_FAILURE": "failure_armed",
     "RESTORE_PROCESSING": "pending",
@@ -125,10 +126,21 @@ def _plan_delivery(step: dict, events: list[str], deliveries: dict, path: str) -
     if len(candidates) != 1:
         raise ValidationError(f"{path} must select exactly one earlier event for alias {step['alias']}.")
     step["entity_version"] = candidates[0]
-    key = step["alias"], step["consumer"], candidates[0]
+    original_key = step["alias"], step["consumer"], candidates[0], "original"
+    key = (*original_key[:3], step.get("delivery", "original"))
     action = step["action"]
+    state = deliveries.get(key, "pending")
+    if key[-1] == "duplicate" and key not in deliveries:
+        raise ValidationError(f"{path} requires an earlier DUPLICATE_DELIVERY.")
     allowed = _EXPECTED_DELIVERY_STATE.get(action)
-    if allowed is not None and deliveries.get(key, "pending") not in allowed:
+    if allowed is not None and state not in allowed:
         raise ValidationError(f"{path}.{action} has no matching delivery in the required prior state.")
-    if action in _NEXT_DELIVERY_STATE:
+    if action == "DUPLICATE_DELIVERY":
+        deliveries[(*original_key[:3], "duplicate")] = "pending"
+    elif action == "DISPATCH":
+        failure_expected = step.get("expected_state", "DELIVERED") == "FAILED"
+        if failure_expected != (state == "failure_armed"):
+            raise ValidationError(f"{path}.expected_state must match the temporary failure configuration.")
+        deliveries[key] = "failure_armed" if failure_expected else "delivered"
+    elif action in _NEXT_DELIVERY_STATE:
         deliveries[key] = _NEXT_DELIVERY_STATE[action]

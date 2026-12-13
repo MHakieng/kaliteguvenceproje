@@ -7,7 +7,9 @@ from ..errors import DataJourneyError, ErrorCode
 from ..schemas import (
     CorrelationId,
     DeliveryId,
+    DeliveryState,
     EntityRef,
+    EventId,
     EventTraceRecord,
     NormalizedObservation,
     RunId,
@@ -61,6 +63,10 @@ class ResetResult:
 class FaultReceipt:
     delivery_id: DeliveryId
     capability: Capability
+    event_id: EventId | None = None
+    consumer: str | None = None
+    state: DeliveryState | None = None
+    correlation_id: CorrelationId | None = None
 
 
 class TargetAdapter(Protocol):

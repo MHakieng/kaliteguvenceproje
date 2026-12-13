@@ -8,11 +8,12 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from apps.executions.models import ExecutionState, RunStep
+from apps.executions.models import ExecutionState, FaultAction, RunStep
 from apps.executions.services.run_service import queue_run
 from apps.policies.models import LifecyclePolicy
 from apps.policies.services.snapshot import create_revision as create_policy_revision
 from apps.scenarios.models import TestScenario as Scenario
+from apps.scenarios.services.catalog import read_catalog
 from apps.scenarios.services.snapshot import create_revision as create_scenario_revision
 from apps.targets.models import TargetCapabilitySnapshot
 from apps.targets.models import TestTarget as Target
@@ -217,3 +218,101 @@ def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, d
     assert len(history) == 6
     assert {row.correlation_id for row in history} == {f"{run.pk}:{index}" for index in (1, 3, 4)}
     assert {row.entity_id for row in history} == {steps[1].output_snapshot["entity_ref"]["entity_id"]}
+
+
+def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None):
+    owner = django_user_model.objects.create_user(username="fault-worker")
+    port = os.environ["SUT_REFERENCE_PORT"]
+    target = Target.objects.create(
+        owner=owner, name="Reference sequence", kind="REFERENCE", mode="INSTRUMENTED",
+        base_url=f"http://127.0.0.1:{port}", adapter_key="reference", auth_env_key="G021_TEST_TOKEN",
+        last_health_status=Target.Health.HEALTHY, last_health_at=timezone.now(),
+    )
+    TargetCapabilitySnapshot.objects.create(
+        target=target, source=TargetCapabilitySnapshot.Source.DISCOVERED, is_valid=True,
+        capabilities_json={"capabilities": sorted(adapter.capabilities().supported)},
+    )
+    policy = LifecyclePolicy.objects.create(created_by=owner, name="Fault lifecycle")
+    revision = create_policy_revision(policy.pk, definition["policy"])
+    scenario = Scenario.objects.create(
+        code=definition["code"], name="Worker sequence", priority="P0", required_mode="INSTRUMENTED",
+    )
+    create_scenario_revision(scenario.pk, definition)
+    return queue_run(
+        requested_by=owner, target_id=target.pk, policy_revision_id=revision.pk,
+        scenario_code=scenario.code, variant=variant,
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("variant", "final_state", "version"), [
+    ("healthy", EntityState.DELETED, 3),
+    ("faulty", EntityState.ACTIVE, 2),
+])
+def test_worker_runs_t08_sequence_without_polling_or_oracle(live_adapter, django_user_model, variant, final_state, version):
+    t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
+    # Preserve the catalog's mutation/dispatch order and evaluate its two single observations.
+    fixture_step = t08["variants"]["faulty"]["step"]
+    steps = []
+    for index, original in enumerate(t08["steps"], start=1):
+        if original["action"] in {"WAIT_UNTIL", "EVALUATE", "CLEANUP"}:
+            continue
+        steps.append({key: value for key, value in original.items() if key != "window_ms"})
+        if index == fixture_step:
+            t08["variants"]["faulty"]["step"] = len(steps)
+    t08["steps"] = steps
+    run = _queue_reference_sequence(django_user_model, live_adapter, t08, variant=variant)
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
+    assert set(run.steps.values_list("status", flat=True)) == {RunStep.Status.COMPLETED}
+    assert list(run.observations.order_by("step__index").values_list("state", "entity_version")) == [
+        (EntityState.DELETED, 3), (final_state, version),
+    ]
+    hold = run.fault_actions.get(request_json__action="HOLD_DELIVERY")
+    release = run.fault_actions.get(request_json__action="RELEASE_DELIVERY")
+    dispatch = run.fault_actions.get(request_json__action="DISPATCH", request_json__entity_version=2)
+    assert hold.ack_json["state"] == "HELD" and release.ack_json["state"] == "PENDING"
+    assert dispatch.ack_json["state"] == "DELIVERED"
+    assert hold.ack_json["event_id"] == release.ack_json["event_id"] == dispatch.ack_json["event_id"]
+    assert hold.ack_json["delivery_id"] == release.ack_json["delivery_id"] == dispatch.ack_json["delivery_id"]
+    assert dispatch.ack_json["run_id"] == str(run.pk)
+    assert dispatch.request_json.get("variant") == ("stale_update_after_delete" if variant == "faulty" else None)
+
+
+@pytest.mark.django_db
+def test_worker_records_drop_duplicate_and_temporary_failure_recovery(live_adapter, django_user_model):
+    def delivery(action, consumer="search", **params):
+        return {"action": action, "event_type": "USER_CREATED", "consumer": consumer, "entity_version": 1, **params}
+
+    definition = {
+        "code": "T12",
+        "policy": {
+            "schema_version": "1.0", "domain": "USER_PROFILE", "components": ["search"],
+            "rules": [{"code": "RECOVERY_CONSISTENCY", "enabled": True, "deadline_ms": 3000}],
+        },
+        "steps": [
+            {"action": "RESET"},
+            {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic", "email_fake": "fault@example.test"}},
+            delivery("DROP_DELIVERY", consumer="cache"),
+            delivery("SET_FAILURE"), delivery("DISPATCH", expected_state="FAILED"),
+            delivery("RESTORE_PROCESSING"), delivery("DISPATCH"),
+            delivery("DUPLICATE_DELIVERY"), delivery("DISPATCH", delivery="duplicate"),
+            {"action": "OBSERVE", "components": ["search"]},
+        ],
+    }
+    run = _queue_reference_sequence(django_user_model, live_adapter, definition)
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    run.refresh_from_db()
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
+    assert run.observations.get().state == EntityState.ACTIVE
+    drop = run.fault_actions.get(request_json__action="DROP_DELIVERY")
+    assert drop.ack_json["state"] == "DROPPED"
+    attempts = list(run.fault_actions.filter(request_json__action="DISPATCH").order_by("id"))
+    assert [attempt.ack_json["state"] for attempt in attempts] == ["FAILED", "DELIVERED", "DELIVERED"]
+    assert attempts[0].status == FaultAction.Status.FAILED
+    assert attempts[0].ack_json["delivery_id"] == attempts[1].ack_json["delivery_id"] != attempts[2].ack_json["delivery_id"]
+    assert attempts[1].ack_json["event_id"] == attempts[2].ack_json["event_id"]
+    copy = run.fault_actions.get(request_json__action="DUPLICATE_DELIVERY")
+    assert copy.ack_json["delivery_id"] == attempts[2].ack_json["delivery_id"]
+    assert copy.request_json["delivery_id"] == attempts[1].ack_json["delivery_id"]

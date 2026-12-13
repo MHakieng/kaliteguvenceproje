@@ -255,3 +255,43 @@ def test_read_timeout_records_unavailable_and_keeps_product_verdict_empty(run, m
     observation = run.observations.get()
     assert (observation.availability, observation.state) == (Availability.UNAVAILABLE, EntityState.UNKNOWN)
     assert "private wire details" not in str(read.output_snapshot)
+
+
+@pytest.mark.parametrize("instrumented", [False, True])
+def test_worker_skips_fault_when_target_cannot_authorize_it(run, monkeypatch, instrumented):
+    from apps.executions.services.orchestrator import execute_run
+    from common.adapters.base import CapabilitySet
+
+    calls = []
+
+    class TargetWithoutHooks:
+        def healthcheck(self):
+            calls.append("health")
+
+        def capabilities(self):
+            calls.append("capabilities")
+            return CapabilitySet(frozenset())
+
+        def inject_fault(self, *args, **kwargs):
+            pytest.fail("Unsupported target must never receive a fault request.")
+
+    if instrumented:
+        data = {field.attname: getattr(run, field.attname) for field in Run._meta.concrete_fields if not field.primary_key}
+        data["mode"] = "INSTRUMENTED"
+        data["target_capability_snapshot"] = {"capabilities": ["EVENT_TRACE", "EVENT_HOLD"]}
+        Run.objects.filter(pk=run.pk).update(execution_state=ExecutionState.CANCELLED)
+        run = Run.objects.create(**data)
+    monkeypatch.setattr(
+        "apps.executions.services.orchestrator.registry.build", lambda *args: TargetWithoutHooks(),
+    )
+    step = RunStep.objects.create(run=run, index=0, action="HOLD_DELIVERY", input_snapshot={"consumer": "search"})
+    claimed, _ = claim_next_run("worker")
+    execute_run(claimed, "worker")
+    run.refresh_from_db()
+    step.refresh_from_db()
+    assert calls == (["health", "capabilities"] if instrumented else [])
+    assert step.status == RunStep.Status.SKIPPED
+    assert step.error_code == run.terminal_reason == "SKIPPED_UNSUPPORTED_CAPABILITY"
+    assert run.test_outcome is None
+    fault = run.fault_actions.get()
+    assert fault.status == FaultAction.Status.SKIPPED and fault.ack_json == {}

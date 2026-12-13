@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G031 — Worker ve koşu yönetimi.
+- Son onaylanan görev: G032 — Temel test adımlarının yürütülmesi.
 - Devam eden: Yok.
-- İnceleme bekleyen: G032 — Temel test adımlarının yürütülmesi.
+- İnceleme bekleyen: G033 — Fault ve sequence adımları.
 - Engel: Yok.
-- Sıradaki uygun görev: G032 onayından sonra G033.
+- Sıradaki uygun görev: G033 onayından sonra G034.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -469,3 +469,19 @@ Kullanıcı `508277ac76f4ad714e7bc6fbafe0ba9b70714f6a` teslimini onayladı. G031
 - Gerçek loopback HTTP testi ayrı referans Django sürecinde izole SQLite ile RESET → CREATE → READ → UPDATE → DELETE → OBSERVE akışını worker üzerinden çalıştırdı. Sürümler 1/2/3, gözlemler ACTIVE v1 ve DELETED v3, üç olay ve altı teslim kaydındaki korelasyonlar doğrulandı.
 - Doğrulama: Yürütme paketi 20/20, yürütme ve referans HTTP odaklı paket 27/27. Regresyonda kök 2, platform 155, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 241 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g032 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G032 REVIEW, G033 TODO. Fault handler'ları, poll/deadline ve LIFE-Oracle ilgili görevlerde devreye girene kadar bunları içeren katalog planları ön kontrolde durur. Başarılı temel planın COMPLETED durumu bir ürün PASS kararı değildir.
+
+
+### G032 inceleme onayı · 2026-12-13
+
+Kullanıcı `1cd27413c73e7de1afadb418010a43e511d17707` teslimini onayladı. G032 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G033 — Fault ve sequence adımları
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- Worker, mevcut adapter ve testcontrol üzerinden HOLD, RELEASE, DROP, DUPLICATE, seçili DISPATCH, SET_FAILURE ve RESTORE_PROCESSING işlemlerini yürütür. REORDER, sürüm seçen DISPATCH adımlarının sırasıyla tanımlanır. Planlayıcı önceki olay ve teslim durumunu denetler. DISPATCH için isteğe bağlı `delivery: duplicate` ve `expected_state: FAILED` desteklenir.
+- `executions/services/faults.py`, seçimi koşu, alias varlığı, olay türü, sürüm ve consumer üzerinden çözer. ACK, seçilmiş olay ve teslim kimlikleriyle karşılaştırılır ve işlem sonucu FaultAction ile adım çıktısına yazılır. Beklenen geçici tüketici hatası teslim kaydında FAILED olarak kalır. Beklenen hatanın doğru gözlenmesi adımın teknik olarak tamamlanmasına izin verir.
+- Worker, black-box modunda fault planını hedefe bağlanmadan atlar. Instrumented hedef için kaydedilmiş ve güncel yetenekler birlikte kontrol edilir. Eksik yetenekte adım ve FaultAction SKIPPED, gerekçe SKIPPED_UNSUPPORTED_CAPABILITY olur. Ürün sonucu boş kalır.
+- T08 kataloğunda v1 ve v3 projection teslimleri ve bekletilmiş v2 için açık DISPATCH adımları eklendi. Kusurlu varyant v2 DISPATCH adımına bağlanır. Gerçek referans HTTP testinde T08'in olay sırası tek seferlik gözlemlerle çalıştırıldı. Sağlıklı sonuç DELETED/v3, kusurlu sonuç ACTIVE/v2. Tam katalog planındaki WAIT_UNTIL, gözlem penceresi, EVALUATE ve CLEANUP sonraki görevlere aittir. Katalog değişikliği yeniden yüklendiğinde yeni T08 revizyonu oluşur, önceki revizyonlar korunur.
+- Doğrulama: Odaklı paket 67 geçti. Gerçek HTTP testleri DROP, farklı teslim kimliğiyle DUPLICATE, geçici FAILED, RESTORE ve yeniden başarılı teslimi doğruladı. Negatif testler black-box/eksik yetenek ve eşleşmeyen ACK davranışını doğruladı. Tam regresyonda kök 2, platform 161, referans SUT 75 ve ikinci SUT 9 olmak üzere toplam 247 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g033 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
+- Devir: G033 REVIEW, G034 TODO. Süreli HOLD ve gözlem pencereleri henüz yürütülmez. Oracle kararı üretilmez. Migration veya bağımlılık değişikliği yok.

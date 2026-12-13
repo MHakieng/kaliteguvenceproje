@@ -149,8 +149,8 @@ def test_t08_fixture_is_frozen_with_token_reference_only(setup_run):
     assert response.status_code == 202
     run = Run.objects.get(pk=response.json()["run_id"])
     assert run.variant == "faulty"
-    release = run.steps.get(action="RELEASE_DELIVERY")
-    assert release.input_snapshot["fixture"] == "stale_update_after_delete"
+    dispatch = run.steps.get(action="DISPATCH", input_snapshot__fixture__isnull=False)
+    assert dispatch.input_snapshot["fixture"] == "stale_update_after_delete"
     assert run.target_snapshot["auth_env_key"] == "G030_TEST_TOKEN"
     assert "private-synthetic-token" not in str(run.target_snapshot)
 

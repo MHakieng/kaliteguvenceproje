@@ -18,7 +18,7 @@ _CONDITIONS = {"PROJECTIONS_CONVERGED", "SEARCH_DELETED", "CACHE_DELETED", "ENTI
 _PROFILE_FIELDS = {"display_name", "email_fake"}
 _ALIAS = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
 _DELIVERY_ACTIONS = {
-    "HOLD_DELIVERY", "RELEASE_DELIVERY", "DROP_DELIVERY", "DUPLICATE_DELIVERY", "SET_FAILURE", "RESTORE_PROCESSING",
+    "HOLD_DELIVERY", "RELEASE_DELIVERY", "DROP_DELIVERY", "DUPLICATE_DELIVERY", "SET_FAILURE", "RESTORE_PROCESSING", "DISPATCH",
 }
 _ACTION_FIELDS = {
     "RESET": ((), ()),
@@ -33,11 +33,12 @@ _ACTION_FIELDS = {
 }
 _ACTION_FIELDS.update(dict.fromkeys(_DELIVERY_ACTIONS, (("event_type", "consumer"), ("alias", "entity_version"))))
 _ACTION_FIELDS["RELEASE_DELIVERY"] = (("event_type", "consumer"), ("alias", "entity_version", "hold_ms"))
+_ACTION_FIELDS["DISPATCH"] = (("event_type", "consumer"), ("alias", "entity_version", "delivery", "expected_state"))
 _VARIANT_ACTIONS = {
-    "stale_update_after_delete": "RELEASE_DELIVERY",
-    "ignore_version_on_update": "RELEASE_DELIVERY",
-    "non_idempotent_duplicate": "DUPLICATE_DELIVERY",
-    "observation_connection_failure": "OBSERVE",
+    "stale_update_after_delete": {"RELEASE_DELIVERY", "DISPATCH"},
+    "ignore_version_on_update": {"RELEASE_DELIVERY", "DISPATCH"},
+    "non_idempotent_duplicate": {"DUPLICATE_DELIVERY"},
+    "observation_connection_failure": {"OBSERVE"},
 }
 _INTEGER_FIELDS = {"entity_version": 1, "hold_ms": 0, "window_ms": 0, "timeout_ms": 0, "poll_interval_ms": 1}
 
@@ -105,6 +106,11 @@ def validate_scenario_definition(definition):
         if action in _DELIVERY_ACTIONS:
             _choice(step, "event_type", _EVENTS, path)
             _choice(step, "consumer", _CONSUMERS, path)
+        if action == "DISPATCH":
+            if "delivery" in step:
+                _choice(step, "delivery", {"original", "duplicate"}, path)
+            if "expected_state" in step:
+                _choice(step, "expected_state", {"DELIVERED", "FAILED"}, path)
         if action == "OBSERVE":
             _choice_list(step["components"], COMPONENTS, f"{path}.components")
         if action == "EVALUATE":
@@ -112,7 +118,7 @@ def validate_scenario_definition(definition):
         if action == "WAIT_UNTIL":
             _choice(step, "condition", _CONDITIONS, path)
         for field, minimum in _INTEGER_FIELDS.items():
-            if field in step and (type(step[field]) is not int or step[field] < minimum):
+            if field in step and (type(step[field]) is not int or not minimum <= step[field] <= 2**63 - 1):
                 raise ValidationError(f"{path}.{field} must be an integer >= {minimum}.")
         if action in {"RESET", "CLEANUP"}:
             aliases.clear()
@@ -130,6 +136,6 @@ def validate_scenario_definition(definition):
             if (
                 not isinstance(fixture, str) or fixture not in _VARIANT_ACTIONS
                 or type(step) is not int or not 1 <= step <= len(steps)
-                or steps[step - 1]["action"] != _VARIANT_ACTIONS[fixture]
+                or steps[step - 1]["action"] not in _VARIANT_ACTIONS[fixture]
             ):
                 raise ValidationError(f"variants.{name} must refer to a compatible fixture and step.")

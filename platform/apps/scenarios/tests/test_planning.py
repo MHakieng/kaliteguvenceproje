@@ -58,11 +58,13 @@ def test_catalog_plans_against_appropriate_adapters(catalog, targets):
         mode = entry["required_mode"]
         assert _plan(entry, mode, targets[mode]).status == "READY", entry["definition"]["code"]
     plan = _plan(catalog["T08"], "INSTRUMENTED", targets["INSTRUMENTED"], variant="faulty")
-    assert plan.steps[4]["alias"] == plan.steps[8]["alias"] == "u"
-    assert plan.steps[4]["entity_version"] == plan.steps[8]["entity_version"] == 2
-    assert plan.steps[8]["fixture"] == "stale_update_after_delete"
-    assert "fixture" not in _plan(catalog["T08"], "INSTRUMENTED", targets["INSTRUMENTED"]).steps[8]
-    assert "alias" not in catalog["T08"]["definition"]["steps"][8]
+    hold = next(step for step in plan.steps if step["action"] == "HOLD_DELIVERY")
+    dispatch = next(step for step in plan.steps if "fixture" in step)
+    assert hold["alias"] == dispatch["alias"] == "u"
+    assert hold["entity_version"] == dispatch["entity_version"] == 2
+    assert dispatch["action"] == "DISPATCH" and dispatch["fixture"] == "stale_update_after_delete"
+    assert not any("fixture" in step for step in _plan(catalog["T08"], "INSTRUMENTED", targets["INSTRUMENTED"]).steps)
+    assert not any("alias" in step for step in catalog["T08"]["definition"]["steps"] if step["action"] == "DISPATCH")
     black_box = _plan(catalog["T16"], "BLACK_BOX", targets["BLACK_BOX"])
     assert [step["action"] for step in black_box.steps] == ["CREATE", "OBSERVE", "DELETE", "WAIT_UNTIL", "OBSERVE", "EVALUATE"]
     assert black_box.steps[3]["alias"] == "u"

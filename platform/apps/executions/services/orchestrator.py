@@ -1,14 +1,18 @@
+from common.adapters.base import SKIPPED_UNSUPPORTED_CAPABILITY, Capability
+from common.adapters.mapped import normalize_capabilities
 from common.adapters.registry import AdapterConfig
-from common.errors import DataJourneyError
+from common.errors import DataJourneyError, ErrorCode
 from common.http import LocalHTTPClient
 from common.schemas import CorrelationId, RunId
 from django.db import transaction
 from django.utils import timezone
 
+from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
 from apps.targets.connection import registry
 from apps.targets.models import TestTarget
 
 from ..models import ExecutionState, Observation, RunStep, TestRun
+from .faults import execute_delivery, fault_record
 from .scheduler import finish_run, renew_lease
 from .step_handlers import StepResult, execute_step, unsupported_reason
 
@@ -22,7 +26,7 @@ def _record_step(step, worker_id, status, correlation_id, result):
     else:
         step.finished_at = timezone.now()
     step.status = status
-    step.output_snapshot = {"correlation_id": correlation_id, **result.output}
+    step.output_snapshot = {**result.output, "correlation_id": correlation_id}
     step.error_code = result.error_code
     step.save(update_fields=("started_at", "finished_at", "status", "output_snapshot", "error_code"))
     Observation.objects.bulk_create([
@@ -35,7 +39,18 @@ def _record_step(step, worker_id, status, correlation_id, result):
         )
         for observation in result.observations
     ])
+    if result.fault_action is not None:
+        result.fault_action.save()
     return True
+
+
+def _skip_step(step, worker_id, run_id, reason):
+    correlation_id = CorrelationId(f"{run_id}:{step.index}")
+    result = StepResult(error_code=reason)
+    if step.action in DELIVERY_CAPABILITIES:
+        result.fault_action = fault_record(step.action, step.input_snapshot, run_id, correlation_id, skipped=True)
+    if _record_step(step, worker_id, RunStep.Status.SKIPPED, correlation_id, result):
+        finish_run(step.run_id, worker_id, reason=reason)
 
 
 def execute_run(run: TestRun, worker_id: str) -> None:
@@ -47,16 +62,17 @@ def execute_run(run: TestRun, worker_id: str) -> None:
 
     for step in steps:
         reason = unsupported_reason(step.action, step.input_snapshot)
+        if step.action in DELIVERY_CAPABILITIES and run.mode != TestTarget.Mode.INSTRUMENTED:
+            reason = SKIPPED_UNSUPPORTED_CAPABILITY
         if reason:
-            correlation_id = CorrelationId(f"{run_id}:{step.index}")
-            if _record_step(step, worker_id, RunStep.Status.SKIPPED, correlation_id, StepResult(error_code=reason)):
-                finish_run(run.pk, worker_id, reason=reason)
+            _skip_step(step, worker_id, run_id, reason)
             return
 
     if not renew_lease(run.pk, worker_id):
         return
     snapshot = run.target_snapshot
     aliases = {}
+    duplicates = {}
     try:
         config = AdapterConfig(
             snapshot["base_url"], snapshot["endpoint_paths"], snapshot["response_mapping"], snapshot["auth_env_key"],
@@ -64,6 +80,19 @@ def execute_run(run: TestRun, worker_id: str) -> None:
         with LocalHTTPClient() as client:
             adapter = registry.build(snapshot["adapter_key"], config, client)
             adapter.healthcheck()
+            fault_steps = [step for step in steps if step.action in DELIVERY_CAPABILITIES]
+            if fault_steps:
+                frozen = normalize_capabilities(run.target_capability_snapshot)
+                try:
+                    supported = frozen.supported & adapter.capabilities().supported
+                except DataJourneyError as exc:
+                    if exc.code != ErrorCode.UNSUPPORTED_CAPABILITY:
+                        raise
+                    supported = frozenset()
+                for step in fault_steps:
+                    if {Capability.EVENT_TRACE, DELIVERY_CAPABILITIES[step.action]} - supported:
+                        _skip_step(step, worker_id, run_id, SKIPPED_UNSUPPORTED_CAPABILITY)
+                        return
             with transaction.atomic():
                 if not renew_lease(run.pk, worker_id):
                     return
@@ -73,15 +102,25 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                 if not _record_step(step, worker_id, RunStep.Status.RUNNING, correlation_id, StepResult()):
                     return
                 try:
-                    result = execute_step(
-                        adapter, step.action, step.input_snapshot, aliases, run_id, correlation_id,
-                        instrumented=run.mode == TestTarget.Mode.INSTRUMENTED,
-                    )
+                    if step.action in DELIVERY_CAPABILITIES:
+                        params = step.input_snapshot
+                        fault = fault_record(step.action, params, run_id, correlation_id)
+                        reason = execute_delivery(adapter, step.action, params, aliases[params["alias"]], fault, duplicates)
+                        result = StepResult(output=fault.ack_json, error_code=reason, fault_action=fault)
+                    else:
+                        result = execute_step(
+                            adapter, step.action, step.input_snapshot, aliases, run_id, correlation_id,
+                            instrumented=run.mode == TestTarget.Mode.INSTRUMENTED,
+                        )
+                        if step.action == "RESET":
+                            duplicates.clear()
                 except DataJourneyError as exc:
                     result = StepResult(error_code=exc.code.value)
                 except (KeyError, TypeError, ValueError):
                     result = StepResult(error_code="INVALID_STEP_INPUT")
                 status = RunStep.Status.ERROR if result.error_code else RunStep.Status.COMPLETED
+                if result.error_code == SKIPPED_UNSUPPORTED_CAPABILITY:
+                    status = RunStep.Status.SKIPPED
                 if not _record_step(step, worker_id, status, correlation_id, result):
                     return
                 if result.error_code:

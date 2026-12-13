@@ -205,9 +205,13 @@ class ReferenceAdapter:
         try:
             if data["run_id"] != payload["run_id"]:
                 raise ValueError
-            return {
-                DeliveryId(_uuid(item["delivery_id"])): DeliveryState(item["state"]) for item in data["deliveries"]
-            }
+            results = {}
+            for item in data["deliveries"]:
+                delivery_id = DeliveryId(_uuid(item["delivery_id"]))
+                if item["run_id"] != payload["run_id"] or delivery_id not in delivery_ids or delivery_id in results:
+                    raise ValueError
+                results[delivery_id] = DeliveryState(item["state"])
+            return results
         except (KeyError, TypeError, ValueError):
             raise _invalid() from None
 
@@ -230,7 +234,13 @@ class ReferenceAdapter:
         expected = data.get("source_delivery_id") if capability == Capability.EVENT_DUPLICATE else result
         if data.get("run_id") != scope or expected != selected or not isinstance(result, str):
             raise _invalid()
-        return FaultReceipt(DeliveryId(_uuid(result)), capability)
+        try:
+            return FaultReceipt(
+                DeliveryId(_uuid(result)), capability, EventId(_uuid(data["event_id"])), data["consumer"],
+                DeliveryState(data["state"]), CorrelationId(data["correlation_id"]),
+            )
+        except (KeyError, TypeError, ValueError):
+            raise _invalid() from None
 
     def read_event_trace(
         self, run_id: RunId, *, correlation_id: CorrelationId | None = None,
