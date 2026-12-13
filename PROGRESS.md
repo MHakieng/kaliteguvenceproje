@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G014 — Delivery HOLD/RELEASE uçları ve güvenilir T08 olay sırası.
+- Son onaylanan görev: G015 — DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları.
 - Devam eden: Yok.
-- İnceleme bekleyen: G015 — DROP/DUPLICATE/REORDER ve kusurlu consumer varyasyonları.
+- İnceleme bekleyen: G016 — Geçici hata/restore ve referans SUT kabul paketi.
 - Engel: Yok.
-- Sıradaki uygun görev: G016, G015 onayından sonra (TODO).
+- Sıradaki uygun görev: G017 (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -220,3 +220,16 @@ Kullanıcı `62792a6e03deb1158bf636e84a035958c34e4cac` teslimini onayladı. G014
 - Kanıt: Gerçek SQLite Search kaydı, HOLD → Delete v3 → RELEASE → Update v2 akışında sağlıklı modda DELETED/v3 kaldı, hatalı modda ACTIVE/v2 oldu. Primary v3 korundu. Search Delete DROP sonrasında Search ACTIVE/v1 kaldı. Sağlıklı DUPLICATE mevcut sürüm ve updated_at değerini korudu. REORDER yeni sürümü önce işledi ve sağlıklı mod eski sürümü reddetti. Adlandırılmış aktif sürüm kusuru v3’ü v2’ye geriletti.
 - Testler: Kök pytest 2, platform 39, referans SUT 72, ikinci SUT 2. Toplam 115 geçti. İlk Ruff çalışmasındaki test importu düzeltildi. Üç Django check, migration tutarlılığı, Ruff ve Git diff kontrolü başarılı.
 - Devir: G015 REVIEW, G016 TODO. Geçici servis hatası veya recovery eklenmedi.
+
+### G015 inceleme onayı · 2026-12-12
+
+Kullanıcı `08510862fcb13c7edb252ac9cbf85d9da773b89c` teslimini onayladı. G015 `REVIEW → DONE` durumuna geçirildi.
+
+## G016 — Geçici hata/restore ve referans SUT kabul paketi
+
+- Tarih: 2026-12-12. Rol: SUT. Dal: `main`. Teslim SHA’sı `git log -1 --format=%H -- PROGRESS.md` ile bulunur.
+- Dosyalar: `testcontrol/services/recovery.py` ve `outbox/migrations/0002_delivery_temporary_failure.py` eklendi. EventDelivery, dispatcher, test-control view/URL/trace/testleri, README, TASKS ve PROGRESS güncellendi.
+- Recovery: Korunan `POST /test-control/v1/faults/` ucu `run_id`, `delivery_id` ve `TEMPORARY_FAILURE` veya `RESTORE` alır. Arma yalnız seçili PENDING teslim için geçerlidir. İlk denemede projection yazılmadan FAILED ve TEMPORARY_FAILURE kaydedilir. RESTORE arızayı kaldırır ve bu hata nedeniyle FAILED teslimi PENDING yapar. ACK zamanı ve işlem kimlikleri yanıttadır. Aynı teslimin açıkça tekrar dispatch edilmesi uzaklaştırılmış arızadan sonra normal consumer’ı çalıştırır. Otomatik retry yoktur.
+- Kabul: Referans SUT’de üç ayrı SQLite görünümü, CRUD/outbox atomikliği, seçici dispatch, koşu kapsamlı reset/state/events ve test token’ı, HOLD/RELEASE, DROP/DUPLICATE/REORDER, sağlıklı/kusurlu varyantlar ve recovery testleri geçti. Hedefli smoke 5/5. T08 Search healthy=DELETED/v3 ve faulty=ACTIVE/v2. Recovery, cache ve search için ayrı ayrı FAILED (deneme 1) → RESTORE ACK → DELIVERED (deneme 2) ve doğru projection verisi üretti. Diğer projection ilk denemede güncellendi.
+- Kontroller: Kök pytest 2, platform 39, referans SUT 75, ikinci SUT 2. Toplam 118 geçti. Yerel kurulum, üç referans alias migration kontrolü, üç Django check, migration tutarlılık kontrolü, Ruff ve Git diff kontrolü başarılı. README’de reset/state, smoke ve ACK ile toparlanma ölçüm akışı belgeli.
+- Devir: G016 REVIEW. G017 TODO ve başlatılmadı. Geçici hata teslim düzeyinde simüle edilir. Scheduler veya worker eklenmedi.

@@ -2,6 +2,8 @@ from uuid import uuid4
 
 from django.db import models
 
+TEMPORARY_FAILURE_CODE = "TEMPORARY_FAILURE"
+
 
 class EventType(models.TextChoices):
     USER_CREATED = "USER_CREATED", "User created"
@@ -46,3 +48,4 @@ class EventDelivery(models.Model):
     attempt_count = models.PositiveIntegerField(default=0)
     processed_at = models.DateTimeField(null=True, blank=True)
     last_error = models.TextField(blank=True, default="")
+    temporary_failure_armed = models.BooleanField(default=False)

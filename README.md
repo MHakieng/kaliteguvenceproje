@@ -59,6 +59,21 @@ foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
 
 Model değişikliklerinde ilgili projede `makemigrations --check --dry-run` da çalıştırılır.
 
+### Referans SUT kabul kontrolü
+
+T08 sağlıklı/kusurlu karşılaştırması ve recovery API smoke testi:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q -o pythonpath=sut_reference --ds=config.settings.test sut_reference/apps/testcontrol/tests -k 'controlled_resurrection or temporary_failure or recovery_control'
+```
+
+Orkestrasyon testleri için her koşuya ayrı UUID verin. Referans SUT yerel test modundaysa test-control isteklerine `X-Test-Token` ekleyin.
+
+1. `POST /test-control/v1/reset/` ile `{"run_id":"<uuid>"}` gönderin. Profil isteklerinde aynı UUID'yi `X-Run-ID` olarak kullanın.
+2. Teslim kimliklerini `GET /test-control/v1/events/?run_id=<uuid>` ile bulun. `GET /test-control/v1/state/<entity_id>/` üzerinden her bileşenin durum ve sürümünü gözleyin.
+3. Seçili teslim için `POST /test-control/v1/faults/` uç noktasına `run_id`, `delivery_id` ve `action: TEMPORARY_FAILURE` gönderin. Dispatch çağrısı teslimi `FAILED` yapar.
+4. Aynı teslimi `action: RESTORE` ile yeniden beklemeye alın. ACK içindeki `acknowledged_at` sonrasındaki toparlanmayı ölçmek için aynı teslimi yeniden dispatch edin ve state ile event trace'i kontrol edin.
+
 ## Kaynaklar
 
 Karar önceliği kullanıcı kararları, Teknik Mimari V2, Ürün Ana Kapsam V4, Nihai Kapsam V3.1 ve TASKS.md görev kuralları sırasındadır. Kapsam veya mimari değişikliği kullanıcı onayı gerektirir. Onaylı kararlar `docs/adr/` altında kaydedilir.

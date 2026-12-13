@@ -5,6 +5,7 @@ from .views import (
     DeliveryTransitionView,
     DispatchView,
     EventsView,
+    RecoveryView,
     ResetView,
     StateView,
 )
@@ -23,4 +24,5 @@ urlpatterns = [
         name="test-control-duplicate",
     ),
     path("dispatch/", DispatchView.as_view(), name="test-control-dispatch"),
+    path("faults/", RecoveryView.as_view(), name="test-control-faults"),
 ]

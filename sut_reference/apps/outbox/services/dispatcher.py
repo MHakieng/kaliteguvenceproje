@@ -6,7 +6,7 @@ from django.db import DEFAULT_DB_ALIAS, DatabaseError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from ..models import DeliveryState, EventDelivery
+from ..models import TEMPORARY_FAILURE_CODE, DeliveryState, EventDelivery
 from .consumers import apply_delivery
 from .variants import ConsumerVariant
 
@@ -30,6 +30,17 @@ def dispatch_delivery(
         return None
 
     delivery = deliveries.select_related("event").get(pk=delivery_id)
+    if settings.LOCAL_TEST_MODE and delivery.event.run_id is not None and delivery.temporary_failure_armed:
+        delivery.state = DeliveryState.FAILED
+        delivery.last_error = TEMPORARY_FAILURE_CODE
+    else:
+        _apply_projection(delivery, variant)
+    delivery.processed_at = timezone.now()
+    delivery.save(using=DEFAULT_DB_ALIAS, update_fields=("state", "last_error", "processed_at"))
+    return delivery
+
+
+def _apply_projection(delivery: EventDelivery, variant: ConsumerVariant | None) -> None:
     try:
         if variant is None:
             apply_delivery(delivery)
@@ -42,9 +53,6 @@ def dispatch_delivery(
         # A stale or duplicate event is an acknowledged no-op.
         delivery.state = DeliveryState.DELIVERED
         delivery.last_error = ""
-    delivery.processed_at = timezone.now()
-    delivery.save(using=DEFAULT_DB_ALIAS, update_fields=("state", "last_error", "processed_at"))
-    return delivery
 
 
 def dispatch_pending(*, delivery_ids: Collection[UUID] | None = None) -> list[EventDelivery]:

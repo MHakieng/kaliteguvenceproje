@@ -17,6 +17,7 @@ from django.db import OperationalError
 from django.db.models import QuerySet
 from django.test import override_settings
 from django.urls import Resolver404, clear_url_caches, resolve
+from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
 PATH = "/test-control/v1/capabilities/"
@@ -93,7 +94,7 @@ def test_authorized_capabilities_discloses_only_supported_operations(configure_c
         connection = _LOCAL | {"HTTP_HOST": f"localhost:{port}", "SERVER_PORT": port}
         response = client.get(PATH, **connection)
         assert response.status_code == 200
-        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE", "EVENT_HOLD", "EVENT_RELEASE", "EVENT_DROP", "EVENT_DUPLICATE", "EVENT_REORDER"], "consumer_variants": list(ConsumerVariant)}
+        assert response.json() == {"capabilities": ["CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE", "EVENT_HOLD", "EVENT_RELEASE", "EVENT_DROP", "EVENT_DUPLICATE", "EVENT_REORDER", "TEMPORARY_FAILURE", "RESTORE"], "consumer_variants": list(ConsumerVariant)}
         assert _TOKEN.encode() not in response.content
         assert client.post(PATH, **connection).status_code == 405
         assert client.post("/test-control/v1/reset/", **connection).status_code == 400
@@ -430,3 +431,74 @@ def test_reorder_uses_request_order_and_variant_is_bounded(configure_control):
         assert forced.status_code == 200
     search = SearchProfile.objects.get(pk=profile.pk)
     assert (search.state, search.entity_version, search.display_name) == ("ACTIVE", 2, "Older")
+
+
+
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+@pytest.mark.parametrize("consumer", [Consumer.CACHE, Consumer.SEARCH])
+def test_temporary_failure_restore_and_retry(configure_control, consumer):
+    run_id = uuid4()
+    profile = create_profile(display_name="Before", email_fake="fixture@example.test", run_id=run_id)
+    dispatch_pending()
+    update_profile(profile.pk, display_name="After", run_id=run_id)
+    delivery = EventDelivery.objects.get(event__entity_version=2, consumer=consumer)
+    peer = EventDelivery.objects.exclude(pk=delivery.pk).get(event_id=delivery.event_id)
+    projection, peer_projection = (
+        (CacheProfile, SearchProfile) if consumer == Consumer.CACHE else (SearchProfile, CacheProfile)
+    )
+    scope = {"run_id": str(run_id), "delivery_id": str(delivery.pk)}
+    fault = f"{_CONTROL}faults/"
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        armed = client.post(fault, scope | {"action": "TEMPORARY_FAILURE"}, format="json", **_LOCAL)
+        assert armed.status_code == 200
+        assert armed.json()["consumer"] == consumer and armed.json()["temporary_failure_armed"] is True
+        selected = {"run_id": str(run_id), "delivery_ids": [str(delivery.pk), str(peer.pk)]}
+        dispatch = f"{_CONTROL}dispatch/"
+        failed = client.post(dispatch, selected, format="json", **_LOCAL)
+        assert failed.status_code == 200
+        assert [row["state"] for row in failed.json()["deliveries"]] == ["FAILED", "DELIVERED"]
+        delivery.refresh_from_db()
+        assert (delivery.attempt_count, delivery.last_error) == (1, "TEMPORARY_FAILURE")
+        assert projection.objects.get(pk=profile.pk).entity_version == 1
+        assert peer_projection.objects.get(pk=profile.pk).entity_version == 2
+        assert client.post(dispatch, selected, format="json", **_LOCAL).json()["deliveries"] == []
+
+        restored = client.post(fault, scope | {"action": "RESTORE"}, format="json", **_LOCAL)
+        assert restored.status_code == 200
+        ack = restored.json()
+        assert (ack["state"], ack["temporary_failure_armed"]) == ("PENDING", False)
+        assert ack["event_id"] == str(delivery.event_id) and ack["delivery_id"] == str(delivery.pk)
+        assert client.post(dispatch, selected, format="json", **_LOCAL).json()["deliveries"][0]["state"] == "DELIVERED"
+        assert client.post(fault, scope | {"action": "RESTORE"}, format="json", **_LOCAL).status_code == 409
+
+        traced = client.get(f"{_CONTROL}events/", {"run_id": str(run_id)}, **_LOCAL).json()["events"]
+        retried = next(row for row in traced[-1]["deliveries"] if row["delivery_id"] == str(delivery.pk))
+        assert retried["attempt_count"] == 2 and retried["last_error"] == ""
+        assert parse_datetime(retried["processed_at"]) >= parse_datetime(ack["acknowledged_at"])
+    assert projection.objects.get(pk=profile.pk).display_name == "After"
+
+
+@pytest.mark.django_db(databases=_DATABASES)
+def test_recovery_control_rejects_other_runs_and_unarmed_restore(configure_control):
+    run_id = uuid4()
+    create_profile(display_name="Before", email_fake="fixture@example.test", run_id=run_id)
+    delivery = EventDelivery.objects.get(consumer=Consumer.SEARCH)
+    scope = {"run_id": str(run_id), "delivery_id": str(delivery.pk)}
+    path = f"{_CONTROL}faults/"
+    with configure_control(LOCAL_TEST_MODE=False):
+        refresh_urls()
+        assert APIClient(HTTP_X_TEST_TOKEN=_TOKEN).post(path, scope, format="json", **_LOCAL).status_code == 404
+    with configure_control():
+        refresh_urls()
+        client = APIClient(HTTP_X_TEST_TOKEN=_TOKEN)
+        for action in ("TEMPORARY_FAILURE", "RESTORE"):
+            body = scope | {"action": action}
+            assert APIClient().post(path, body, format="json", **_LOCAL).status_code == 403
+            assert client.post(path, body | {"run_id": str(uuid4())}, format="json", **_LOCAL).status_code == 404
+        assert client.post(path, scope | {"action": "RESTORE"}, format="json", **_LOCAL).status_code == 409
+    delivery.refresh_from_db()
+    assert not delivery.temporary_failure_armed and delivery.attempt_count == 0

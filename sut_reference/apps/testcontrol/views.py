@@ -1,4 +1,5 @@
 from django.db import DatabaseError
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound
 from rest_framework.parsers import JSONParser
@@ -14,11 +15,17 @@ from .permissions import LocalTestPermission
 from .services.deliveries import set_delivery_hold
 from .services.faults import drop_delivery, duplicate_delivery
 from .services.observation import event_trace, observe_entity
+from .services.recovery import set_temporary_failure
 from .services.reset import reset_run
 
 
 class RunScopeSerializer(serializers.Serializer):
     run_id = serializers.UUIDField()
+
+
+class RecoverySerializer(RunScopeSerializer):
+    delivery_id = serializers.UUIDField()
+    action = serializers.ChoiceField(choices=("TEMPORARY_FAILURE", "RESTORE"))
 
 
 class DispatchSerializer(RunScopeSerializer):
@@ -58,6 +65,7 @@ class CapabilitiesView(TestControlView):
             "capabilities": [
                 "CREATE", "READ", "UPDATE", "DELETE", "RESET", "COMPONENT_OBSERVATION", "EVENT_TRACE",
                 "EVENT_HOLD", "EVENT_RELEASE", "EVENT_DROP", "EVENT_DUPLICATE", "EVENT_REORDER",
+                "TEMPORARY_FAILURE", "RESTORE",
             ],
             "consumer_variants": list(ConsumerVariant),
         })
@@ -135,3 +143,25 @@ class DispatchView(TestControlView):
             "run_id": run_id, "variant": variant or "healthy",
             "deliveries": deliveries, "skipped_delivery_ids": skipped,
         })
+
+
+class RecoveryView(TestControlView):
+    def post(self, request):
+        selection = RecoverySerializer(data=request.data)
+        selection.is_valid(raise_exception=True)
+        fields = selection.validated_data
+        action = fields["action"]
+        try:
+            delivery, changed = set_temporary_failure(
+                fields["run_id"], fields["delivery_id"], restore=action == "RESTORE"
+            )
+        except EventDelivery.DoesNotExist:
+            raise NotFound("Delivery not found for this run.") from None
+        ack = {
+            "action": action,
+            "temporary_failure_armed": delivery.temporary_failure_armed,
+            **delivery_ack(delivery),
+        }
+        if not changed:
+            return Response({"code": "invalid_fault_state", **ack}, status=status.HTTP_409_CONFLICT)
+        return Response({"acknowledged_at": timezone.now(), **ack})

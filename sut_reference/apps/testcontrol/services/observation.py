@@ -32,7 +32,7 @@ def event_trace(run_id: UUID, correlation_id: str | None = None) -> list[dict]:
 
     deliveries = {}
     for row in EventDelivery.objects.filter(event__in=events).order_by("consumer", "delivery_id").values(
-        "event_id", "delivery_id", "consumer", "state", "attempt_count", "processed_at"
+        "event_id", "delivery_id", "consumer", "state", "attempt_count", "processed_at", "last_error"
     ):
         deliveries.setdefault(row.pop("event_id"), []).append(row)
 
