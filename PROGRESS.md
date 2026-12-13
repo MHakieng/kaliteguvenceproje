@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G017 — İkinci SUT: farklı şemalı bağımsız Django REST API.
+- Son onaylanan görev: G018 — Platform Django app başlangıcı ve oturum yetkileri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G018 — Platform Django app başlangıcı ve oturum yetkileri.
+- İnceleme bekleyen: G019 — Hedef kaydı ve URL doğrulaması.
 - Engel: Yok.
-- Sıradaki uygun görev: G019, G018 onayından sonra (TODO).
+- Sıradaki uygun görev: G020, G019 onayından sonra (TODO).
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -257,3 +257,16 @@ Kullanıcı `e410c3ba5747411c08887cb35d6d13764cc5b75e` teslimini onayladı. G017
 - Django LoginView ve LogoutView, mevcut base şablonunu kullanan giriş formu ve oturum korumalı minimal ana sayfa eklendi. Django session ve CSRF middleware’i kullanılıyor. Platform DRF varsayılanları SessionAuthentication ve IsAuthenticated. Health yolu açık kalır. Ortak DRF hata yanıtı `error.code/message/details` ve sunucunun ürettiği `request_id` taşır.
 - Doğrulama: Kök pytest 2, platform 42, referans SUT 75, ikinci SUT 9. Toplam 128 geçti. Üç yeni test app kaydını, Django login/logout form CSRF’sini, anonim API POST 403, oturumlu tokensız POST 403 ve geçerli oturum/token ile 200 sonuçlarını doğruladı. Korumalı API probe rotası yalnız testte tanımlıdır. Üç `manage.py check`, `makemigrations --check --dry-run`, Ruff ve Git diff kontrolü başarılı.
 - Devir: G018 REVIEW, G019 TODO. Gelecek platform API uçları oturum ve izin varsayılanlarını devralır. SUT ayarları ile uygulama iş mantığı bu teslimin kapsamı dışındadır.
+
+### G018 inceleme onayı · 2026-12-13
+
+Kullanıcı `1dba9e47baea1d8ce983d1e1dc58a8b81a7bb229` teslimini onayladı. G018 `REVIEW → DONE` durumuna geçirildi.
+
+## G019 — Target modeli, kayıt API’si ve hedef URL validasyonu
+
+- Tarih: 2026-12-13. Rol: Platform. Dal: `main`.
+- `TestTarget` sahip, tür, mod, origin, ortam, adapter anahtarı, endpoint yolları, ortam değişkeni referansı ve sağlık durumunu saklar. `TargetCapabilitySnapshot` hedefe bağlı kaynak, zaman, yetenek JSON’u ve doğrulama sonucunu saklar. İlk migration uygulandı.
+- `GET/POST /api/v1/targets/` ve `GET/PATCH /api/v1/targets/<uuid>/` oturum sahibine kapsamlanır. Kayıt yalnız yerel/test ortamı, loopback HTTP origin ve yapılandırılmış SUT portlarını kabul eder. G005 localhost’u 127.0.0.1’e sabitler. Tam endpoint URL’si, query ve traversal reddedilir. `auth_env_key` ortam değişkeni adıdır.
+- Kayıt UNCHECKED başlar. Bağlantı ayarı değişince sağlık sonucu sıfırlanır. İstenen kapsam gereği karttaki ağ üzerinden health/discovery kontrolü sonraki göreve bırakıldı. Kayıt sırasında ağ çağrısı yapılmaz. G005 redirect engeli regresyon testlerinde korundu.
+- Testler: Hedef kayıt paketi 22/22. Kök pytest 2, platform 64, referans SUT 75, ikinci SUT 9. Toplam 150 geçti. Platform migration ve migrate check, üç Django check, migration tutarlılığı, Ruff ve Git diff başarılı.
+- Devir: G019 REVIEW, G020 TODO ve başlatılmadı.

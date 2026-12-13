@@ -12,9 +12,11 @@ _PORT_DEFAULTS = {
 _AUTHORITY = re.compile(r"(?:localhost|127\.0\.0\.1):([1-9][0-9]{0,4})", re.ASCII | re.IGNORECASE)
 
 
-def configured_ports() -> frozenset[int]:
+def configured_ports(*, include_platform: bool = True) -> frozenset[int]:
     ports = set()
     for name, default in _PORT_DEFAULTS.items():
+        if name == "PLATFORM_PORT" and not include_platform:
+            continue
         value = os.environ.get(name, default)
         if not re.fullmatch(r"[0-9]{1,5}", value) or not 1 <= int(value) <= 65535:
             raise ValueError(f"{name} must contain a valid port number")
