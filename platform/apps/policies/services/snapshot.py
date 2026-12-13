@@ -7,12 +7,12 @@ from django.db import transaction
 from django.db.models import F, Max
 
 from ..models import LifecyclePolicy, PolicyRevision
+from .validation import validate_policy_definition
 
 
 def create_revision(policy_id: UUID, definition: dict) -> PolicyRevision:
     """Freeze a JSON snapshot and activate it in the same transaction."""
-    if not isinstance(definition, dict):
-        raise ValidationError("Policy definition must be a JSON object.")
+    validate_policy_definition(definition)
     try:
         canonical = json.dumps(
             definition, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False

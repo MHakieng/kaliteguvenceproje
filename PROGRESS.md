@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G022 — İkinci SUT adapterı.
+- Son onaylanan görev: G023 — Policy ve policy revision modelleri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G023 — Policy ve policy revision modelleri.
+- İnceleme bekleyen: G024 — Beş politika kuralı doğrulaması.
 - Engel: Yok.
-- Sıradaki uygun görev: G023 onayından sonra G024.
+- Sıradaki uygun görev: G024 onayından sonra G025.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -330,3 +330,18 @@ Kullanıcı `5e85f7d0260d7337d2046e1eb0dd58fa29766629` teslimini onayladı. G022
 - `tests/test_policy_revisions.py` önceki revizyonun kimliğini, tanımını ve özetini korumayı, anahtar sırasından bağımsız özeti, ORM güncelleme korumasını ve geçersiz JSON davranışını doğrular.
 - Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 83, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g023` kullanıldı. Toplam 169 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
 - Devir: G023 REVIEW, G024 TODO. Kural doğrulaması tamamlandığında yeni tanımı `create_revision` ile kaydet. Geçmiş koşu ilişkisinde etkin işaretçi yerine koşunun kullandığı revizyon kimliğini sakla.
+
+
+### G023 inceleme onayı · 2026-12-13
+
+Kullanıcı `9136b5db20c9715c16c67bbe420f43f33846cf80` teslimini onayladı. G023 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G024 — Beş politika kuralı doğrulaması ve DRF/form girişi
+
+- Tarih: 2026-12-13. Rol: Platform. Dal: `main`.
+- `platform/apps/policies/services/validation.py` R1–R5 kodlarını, JSON 1.0 ve USER_PROFILE alanlarını, bileşenleri, kural kapsamını, yetenekleri ve süreleri doğrular. Yinelenen kural ve alanlar ile desteklenmeyen değerler reddedilir. `scope` politika bileşenlerinin alt listesidir. `params` desteklenen süre alanlarını taşıyabilir. R1, R4 ve R5 etkinse deadline, R2 etkinse gözlem penceresi gerekir. Süreler negatif olmayan tam sayı milisaniyedir.
+- `forms.py` bileşen seçimi, kural kutuları ve süre alanlarından JSON üretir. `serializers.py` JSON girdisini kabul eder. İkisi de ortak doğrulamayı ve `create_revision` kayıt yolunu kullanır. Doğrudan servis çağrısı da doğrulamadan geçer. Migration ve bağımlılık değişikliği yok.
+- Örnek JSON: `{"schema_version":"1.0","domain":"USER_PROFILE","components":["primary","cache"],"rules":[{"code":"DELETE_PROPAGATION","enabled":true,"scope":["cache"],"deadline_ms":3000}]}`. 3000 ms yalnız örnek değerdir. Uygun süre test düzeneği ve ölçümlerle belirlenir.
+- Doğrulama: Politika paketi 17/17. `pytest -q` kökte 2 geçti. Ayrı ayarlarla `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` platformda 96, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g024` kullanıldı. Toplam 182 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı.
+- Devir: G024 REVIEW, G025 TODO. Form ve serializer, sonraki politika ekranı ve REST görevlerinin kullanabileceği giriş bileşenleridir.
