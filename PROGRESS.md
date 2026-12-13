@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G021 — Referans SUT adapterı.
+- Son onaylanan görev: G022 — İkinci SUT adapterı.
 - Devam eden: Yok.
-- İnceleme bekleyen: G022 — İkinci SUT adapterı.
+- İnceleme bekleyen: G023 — Policy ve policy revision modelleri.
 - Engel: Yok.
-- Sıradaki uygun görev: G022 onayından sonra G023.
+- Sıradaki uygun görev: G023 onayından sonra G024.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -314,3 +314,19 @@ Kullanıcı `d5421a3f6a7fc60d5bfc5e7615a93373caf5a322` teslimini onayladı. G021
 - `platform/tests/integration/test_secondary_adapter.py`, ayrı süreçte ve bellek içi SQLite ile gerçek yerel HTTP üzerinden hedef kontrolü, CRUD, değişen üye adı ve desteklenmeyen işlemleri doğruladı.
 - Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 79, referans SUT'ta 75 ve ikinci SUT'ta 9 test geçti. Platform çalıştırmasında `--basetemp=.pytest_cache/g022` kullanıldı. Toplam 165 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G022 REVIEW, G023 TODO. İkinci SUT senaryoları için yetenek kümesini dikkate al.
+
+
+### G022 inceleme onayı · 2026-12-13
+
+Kullanıcı `5e85f7d0260d7337d2046e1eb0dd58fa29766629` teslimini onayladı. G022 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G023 — LifecyclePolicy ve değiştirilemez revizyon modeli
+
+- Tarih: 2026-12-13. Rol: Platform. Dal: `main`.
+- `platform/apps/policies/models.py` içinde `LifecyclePolicy` politika kimliğini, alanını, oluşturan kullanıcıyı ve etkin revizyonu saklar. `PolicyRevision` politika başına benzersiz sürümü, JSON tanımını, SHA-256 özetini, oluşturulma zamanını ve frozen durumunu saklar.
+- `services/snapshot.py` içindeki `create_revision`, sıralı anahtarlar ve sabit ayırıcılarla UTF-8 JSON özetini üretir. SQLite yazma kilidini sürümü okumadan önce alır. Yeni sürüm ve etkin revizyon işaretçisi aynı transaction içinde yazılır.
+- `policies.0001_initial` uygulandı. SQLite UPDATE tetikleyicisi, model ve toplu ORM güncellemeleri dahil kayıtlı revizyonların yerinde değişmesini engeller. İleride revizyon tablosunu yeniden oluşturan bir SQLite migration olursa tetikleyici de yeniden oluşturulmalıdır.
+- `tests/test_policy_revisions.py` önceki revizyonun kimliğini, tanımını ve özetini korumayı, anahtar sırasından bağımsız özeti, ORM güncelleme korumasını ve geçersiz JSON davranışını doğrular.
+- Doğrulama: `pytest -q` kökte 2 geçti. `pytest -q -o pythonpath=<proje> --ds=config.settings.test <proje>` ile platformda 83, referans SUT'ta 75 ve ikinci SUT'ta 9 geçti. Platformda `--basetemp=.pytest_cache/g023` kullanıldı. Toplam 169 geçti. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
+- Devir: G023 REVIEW, G024 TODO. Kural doğrulaması tamamlandığında yeni tanımı `create_revision` ile kaydet. Geçmiş koşu ilişkisinde etkin işaretçi yerine koşunun kullandığı revizyon kimliğini sakla.
