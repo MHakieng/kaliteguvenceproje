@@ -1,4 +1,5 @@
-from common.adapters.mapped import MappedHTTPAdapter
+from common.adapters.base import CapabilitySet
+from common.adapters.mapped import MappedHTTPAdapter, normalize_capabilities
 from common.adapters.reference import ReferenceAdapter
 from common.adapters.registry import AdapterConfig, AdapterRegistry
 from common.adapters.secondary import build_secondary_adapter
@@ -58,3 +59,16 @@ def check_target(target: TestTarget) -> dict | None:
             validation_message=error or "",
         )
     return {"status": health, "capabilities": capabilities, "error_code": error}
+
+def current_target_capabilities(target: TestTarget) -> CapabilitySet | None:
+    if not target.enabled or target.last_health_status != TestTarget.Health.HEALTHY or not target.last_health_at:
+        return None
+    snapshot = target.capability_snapshots.filter(
+        captured_at__gte=target.last_health_at, is_valid=True,
+    ).order_by("-captured_at", "-id").first()
+    if snapshot is None or not isinstance(snapshot.capabilities_json, dict):
+        return None
+    try:
+        return normalize_capabilities(snapshot.capabilities_json)
+    except DataJourneyError:
+        return None

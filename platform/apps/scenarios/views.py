@@ -1,26 +1,16 @@
-from common.adapters.mapped import normalize_capabilities
-from common.errors import DataJourneyError
+from common.api_errors import ScenarioCapabilitiesUnavailable, ScenarioCapabilityError
 from django.core.exceptions import ValidationError as DomainValidationError
 from rest_framework import generics, serializers
-from rest_framework.exceptions import APIException, ErrorDetail, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 
+from apps.targets.connection import current_target_capabilities
 from apps.targets.models import TestTarget
 
 from .models import TestScenario
 from .serializers import ScenarioDetailSerializer, ScenarioSerializer
 from .services.planning import plan_scenario
-
-
-class ScenarioCapabilityError(APIException):
-    status_code = 422
-
-
-class ScenarioCapabilitiesUnavailable(APIException):
-    status_code = 503
-    default_detail = "A successful target connection check is required."
-    default_code = "target_capabilities_unavailable"
 
 
 class ScenarioListView(generics.ListAPIView):
@@ -46,17 +36,9 @@ class ScenarioDetailView(generics.RetrieveAPIView):
         except ValidationError as exc:
             raise ValidationError({"target_id": exc.detail}) from None
         target = get_object_or_404(TestTarget, pk=target_id, owner=request.user)
-        snapshot = None
-        if target.enabled and target.last_health_status == TestTarget.Health.HEALTHY and target.last_health_at:
-            snapshot = target.capability_snapshots.filter(
-                captured_at__gte=target.last_health_at, is_valid=True,
-            ).order_by("-captured_at", "-id").first()
-        if snapshot is None or not isinstance(snapshot.capabilities_json, dict):
+        capabilities = current_target_capabilities(target)
+        if capabilities is None:
             raise ScenarioCapabilitiesUnavailable()
-        try:
-            capabilities = normalize_capabilities(snapshot.capabilities_json)
-        except DataJourneyError:
-            raise ScenarioCapabilitiesUnavailable() from None
         try:
             plan = plan_scenario(
                 scenario.active_revision.definition_json, required_mode=scenario.required_mode,
@@ -65,9 +47,5 @@ class ScenarioDetailView(generics.RetrieveAPIView):
         except DomainValidationError as exc:
             raise ValidationError(exc.messages) from None
         if plan.reason_code:
-            raise ScenarioCapabilityError({
-                "detail": ErrorDetail("Target does not support this scenario.", code=plan.reason_code),
-                "missing_capabilities": [capability.value for capability in plan.missing_capabilities],
-                "required_mode": plan.required_mode,
-            })
+            raise ScenarioCapabilityError(plan)
         return Response(self.get_serializer(scenario).data)

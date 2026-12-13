@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G028 — Platform REST API.
+- Son onaylanan görev: G029 — Test yürütme modelleri.
 - Devam eden: Yok.
-- İnceleme bekleyen: G029 — Test yürütme modelleri.
+- İnceleme bekleyen: G030 — Test başlatma API’si.
 - Engel: Yok.
-- Sıradaki uygun görev: G029 onayından sonra G030.
+- Sıradaki uygun görev: G030 onayından sonra G031.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -421,3 +421,19 @@ Kullanıcı `359831990140f1e8f28d063b46e57886d21a1d06` teslimini onayladı. G028
 - `executions.0001_initial` yerel veritabanına uygulandı. SQLite tetikleyicisi, kayıtlı koşunun sabit yapılandırma alanlarının değiştirilmesini engeller ve çalışma durumu güncellemelerine izin verir. İleride tabloyu yeniden oluşturan bir SQLite migration tetikleyiciyi yeniden oluşturmalıdır.
 - Model testleri 4/4. İlk çalıştırmada beklenen ikinci lease hatasından sonra Django nesnesindeki ters ilişki önbelleği testte güncellendi. Tam regresyonda kök 2, platform 138, referans SUT 75 ve ikinci SUT 9 geçti. Toplam 224. Platformda `pytest -q --basetemp=.pytest_cache/g029 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
 - Devir: G029 REVIEW, G030 TODO. Oluşturma servisi JSON snapshot'larına yalnız temizlenmiş veri ve hedef için ortam değişkeni referansı koymalıdır. Token değerleri snapshot'a ait değildir. Adım giriş/çıkışları ve fault JSON'ları için redaksiyon, planın yürütüldüğü ilgili servislerde yapılır.
+
+
+### G029 inceleme onayı · 2026-12-13
+
+Kullanıcı `dda3f86d966922bfbdf4f8f20feabe83d4deadcb` teslimini onayladı. G029 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G030 — Koşu başlatma DRF API, frozen snapshot ve plan kontrolü
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `POST /api/v1/runs/` hedef UUID’si, senaryo kodu, mevcut politika revizyonunun tamsayı kimliği, isteğe bağlı varyant ve 64 bit seed kabul eder. Oturum ve CSRF kontrolleri korunur. Hedef ve politika revizyonu kullanıcıya kapsamlanır.
+- G027 planlayıcısı güncel hedef snapshot’ı ve istekle seçilen politika üzerinden çalışır. Geçersiz plan 400, bulunamayan veya kullanıcıya ait olmayan kaynak 404, yetenek uyumsuzluğu 422, güncel yetenek bilgisi eksikliği 503 döndürür.
+- `executions/services/run_service.py` hedef yapılandırmasını, normalize yetenekleri, seçilen politika ve senaryo revizyonlarını ve varyantı dondurur. Koşu ve PENDING adımlar tek transaction içinde yazılır. Varyant seçiminde katalog adı saklanır. T08 için belgede gösterilen `faulty_stale_update` girdisi `faulty` olarak çözümlenir. Başlangıç süre bütçesi 60000 ms olarak sabitlenir. Token yerine ortam değişkeni adı saklanır.
+- 202 örneği `{"run_id":"<uuid>","execution_state":"QUEUED","status_url":"/api/v1/runs/<uuid>/status/"}`. Status URL'si teknik sözleşmeden gelir ve durum endpointi sonraki göreve aittir. Başlatma isteği hedefe HTTP çağrısı yapmaz.
+- Doğrulama: Yürütme ve API odaklı paket 19/19. Kök 2, platform 149, referans SUT 75, ikinci SUT 9 olmak üzere toplam 235 pytest geçti. Platformda `pytest -q --basetemp=.pytest_cache/g030 -o pythonpath=platform --ds=config.settings.test platform` çalıştırıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff ve Git diff başarılı. Migration veya bağımlılık değişikliği yok.
+- Devir: G030 REVIEW, G031 TODO. Kuyruk `TestRun.execution_state=QUEUED` ve sıralı PENDING `RunStep` kayıtlarından oluşur. Modelin başlangıç lease'i yoktur.
