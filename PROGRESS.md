@@ -2,11 +2,11 @@
 
 ## Güncel Durum
 
-- Son onaylanan görev: G027 — Senaryo planlama ve capability kontrolü.
+- Son onaylanan görev: G028 — Platform REST API.
 - Devam eden: Yok.
-- İnceleme bekleyen: G028 — Platform REST API.
+- İnceleme bekleyen: G029 — Test yürütme modelleri.
 - Engel: Yok.
-- Sıradaki uygun görev: G028 onayından sonra G029.
+- Sıradaki uygun görev: G029 onayından sonra G030.
 
 Ekip devri: G035 dahil ilk 35 görev mevcut geliştiriciye aittir. G036 ve sonrasını diğer ekip üyesi devralacaktır.
 
@@ -406,3 +406,18 @@ Kullanıcı `1c1ced27b3021e6cd86dafc782dd2f500282d22f` teslimini onayladı. G027
 - Oturum gerektiren `GET /api/v1/scenarios/` ve `GET /api/v1/scenarios/<id>/` katalog ve etkin revizyonu okur. Ayrıntı isteğinde `?target_id=<id>&variant=faulty` ile kullanıcının hedefinin güncel snapshot'ı üzerinden G027 uyumluluk kontrolü yapılabilir. Uyumsuzluk `422 / SKIPPED_UNSUPPORTED_CAPABILITY` ve eksik yetenek ayrıntıları, güncel snapshot eksikliği `503 / TARGET_CAPABILITIES_UNAVAILABLE` döndürür. Geçersiz kaynak kimlikleri ortak JSON 404 biçimindedir.
 - Doğrulama: Hedef ve API paketi son çalıştırmada 29/29. İlk çalıştırmada eski hedef liste testi dizi beklediği için durdu. Test ortak sayfalama sözleşmesine uyarlandı. Tam regresyonda kök 2, platform 134, referans SUT 75, ikinci SUT 9 geçti. Toplam 220. Platformda `pytest -q --basetemp=.pytest_cache/g028 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, Ruff, Git diff başarılı. Migration ve bağımlılık değişikliği yok.
 - Devir: G028 REVIEW, G029 TODO. API istemcileri listelerde `results` alanını, hata yanıtlarında `error.code`, `error.details` ve `request_id` alanlarını kullanabilir.
+
+
+### G028 inceleme onayı · 2026-12-13
+
+Kullanıcı `359831990140f1e8f28d063b46e57886d21a1d06` teslimini onayladı. G028 `REVIEW → DONE` durumuna geçirildi.
+
+
+## G029 — Test yürütme modelleri
+
+- Tarih: 2026-12-13. Rol: Motor. Dal: `main`.
+- `platform/apps/executions/models.py` içinde TestRun, RunStep, Observation, FaultAction ve RunLease eklendi. TestRun hedef, isteyen kullanıcı, senaryo ve politika revizyonu ilişkilerini korur. Hedef yapılandırması, yetenekler, politika ve senaryo JSON kopyaları, seed, varyant ve süre bütçesi koşu oluşturulurken verilir.
+- `execution_state` ve `test_outcome` ayrı alanlardır. Test sonucu başlangıçta boştur ve yürütme ERROR durumuna geçtiğinde kendiliğinden FAIL olmaz. Adım sırası koşu başına benzersizdir. Gözlemler isteğe bağlı bir adıma bağlanır. Model doğrulaması adım ile koşunun eşleşmesini kontrol eder. SQLite UNAVAILABLE gözleminin UNKNOWN durumunda kalmasını zorunlu kılar. Her koşunun bir lease kaydı olabilir ve bitişi başlangıcından sonra olmalıdır.
+- `executions.0001_initial` yerel veritabanına uygulandı. SQLite tetikleyicisi, kayıtlı koşunun sabit yapılandırma alanlarının değiştirilmesini engeller ve çalışma durumu güncellemelerine izin verir. İleride tabloyu yeniden oluşturan bir SQLite migration tetikleyiciyi yeniden oluşturmalıdır.
+- Model testleri 4/4. İlk çalıştırmada beklenen ikinci lease hatasından sonra Django nesnesindeki ters ilişki önbelleği testte güncellendi. Tam regresyonda kök 2, platform 138, referans SUT 75 ve ikinci SUT 9 geçti. Toplam 224. Platformda `pytest -q --basetemp=.pytest_cache/g029 -o pythonpath=platform --ds=config.settings.test platform` kullanıldı. Üç Django `check` ve `makemigrations --check --dry-run`, platform `migrate --noinput` ve `migrate --check`, Ruff ve Git diff başarılı.
+- Devir: G029 REVIEW, G030 TODO. Oluşturma servisi JSON snapshot'larına yalnız temizlenmiş veri ve hedef için ortam değişkeni referansı koymalıdır. Token değerleri snapshot'a ait değildir. Adım giriş/çıkışları ve fault JSON'ları için redaksiyon, planın yürütüldüğü ilgili servislerde yapılır.
