@@ -3,13 +3,14 @@ from functools import partial
 from common.adapters.base import SKIPPED_UNSUPPORTED_CAPABILITY, Capability
 from common.adapters.mapped import normalize_capabilities
 from common.adapters.registry import AdapterConfig
-from common.clocks import deadline_ns, deadline_reached, monotonic_now_ns
+from common.clocks import deadline_ns, deadline_reached, elapsed_ms, monotonic_now_ns
 from common.errors import DataJourneyError, ErrorCode
 from common.http import LocalHTTPClient
 from common.schemas import CorrelationId, RunId
 from django.db import transaction
 from django.utils import timezone
 
+from apps.evaluations.services.evaluator import evaluate_run
 from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
 from apps.targets.connection import registry
 from apps.targets.models import TestTarget
@@ -154,6 +155,16 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                     alias = params.get("alias")
                     if deadline_reached(run_deadline, monotonic_now_ns()):
                         result = StepResult(error_code="RUN_TIMEOUT")
+                    elif action == "EVALUATE":
+                        TestRun.objects.filter(
+                            pk=run.pk, execution_state=ExecutionState.RUNNING, cancel_requested_at__isnull=True,
+                        ).update(execution_state=ExecutionState.EVALUATING)
+                        result = StepResult(output=evaluate_run(
+                            run.pk, params["rules"], now_elapsed_ms=elapsed_ms(run_started_ns, monotonic_now_ns()),
+                        ))
+                        TestRun.objects.filter(
+                            pk=run.pk, execution_state=ExecutionState.EVALUATING, cancel_requested_at__isnull=True,
+                        ).update(execution_state=ExecutionState.RUNNING)
                     elif action == "WAIT_UNTIL" or action == "OBSERVE" and params.get("window_ms"):
                         polled = poll_observations(
                             adapter, aliases[alias], params, run_id, policy=run.policy_snapshot,
@@ -201,6 +212,8 @@ def execute_run(run: TestRun, worker_id: str) -> None:
                     result = StepResult(error_code=exc.code.value)
                 except (KeyError, TypeError, ValueError):
                     result = StepResult(error_code="INVALID_STEP_INPUT")
+                if not result.error_code:
+                    result.output.setdefault("elapsed_ms", elapsed_ms(run_started_ns, monotonic_now_ns()))
                 if not result.error_code and deadline_reached(run_deadline, monotonic_now_ns()):
                     result.error_code = "RUN_TIMEOUT"
                 status = RunStep.Status.ERROR if result.error_code else RunStep.Status.COMPLETED

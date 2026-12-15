@@ -123,7 +123,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G038](#g038) | R2 NO_RESURRECTION ve silme sonrası gözlem penceresi | P0 | G034, G036 | Motor | `DONE` | main / bcfc1ab4920aae0c373293d831ed0ac14a3d4de2 |
 | [G039](#g039) | R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı | P0 | G034, G036 | Motor | `DONE` | main / 6f81383a14617bb81302535ada0c2366315bbca5 |
 | [G040](#g040) | R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı | P0 | G034, G036 | Motor | `DONE` | main / 538b28f569059419a94cb9b914ec0acec60a6c94 |
-| [G041](#g041) | Oracle persistence, kural başına verdict ve run sonucu | P0 | G035, G036, G037, G038, G039, G040 | Motor | `TODO` | — |
+| [G041](#g041) | Oracle persistence, kural başına verdict ve run sonucu | P0 | G035, G036, G037, G038, G039, G040 | Motor | `REVIEW` | main |
 | [G042](#g042) | Kanıt depolama, korelasyon, event trace ve redaksiyon | P0 | G013, G034, G041 | Platform | `TODO` | — |
 | [G043](#g043) | Nedensellik iddiasını aşmayan olay zaman çizelgesi | P0 | G042 | Platform | `TODO` | — |
 | [G044](#g044) | Sanitize JSON/HTML raporu ve frozen report snapshot | P0 | G042, G043 | Platform | `TODO` | — |
@@ -528,6 +528,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 <a id="g041"></a>
 ### G041 — Oracle persistence, kural başına verdict ve run sonucu
 
+- **Durum:** `REVIEW` · **Geliştirme tamamlandı:** 2026-12-16 · **İnceleme onayı bekleniyor.**
 - **Öncelik:** P0 · **Rol:** Motor · **Tahmini büyüklük:** L · **Bağımlılık:** G035, G036, G037, G038, G039, G040.
 - **Yapılacak iş:** `RuleEvaluation`, `RuleViolation`, evaluate_run servisi ve run outcome aggregation ekle; orchestrator EVALUATING sırasında kaydı günceller. CONFIRMED_VIOLATION vs hypothesis ayrımını sakla.
 - **İlgili dosya/klasörler:** `platform/apps/evaluations/{models.py,services/,migrations/,tests/}; executions/services/`.
@@ -746,6 +747,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G041 | TODO → IN_PROGRESS → REVIEW | main | Evaluator 8; T08 healthy/faulty HTTP 2; tam regresyon 345 geçti. | G041 inceleme onayı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G040 | REVIEW → DONE | main / 538b28f | R5 dahil Oracle paketi 73 geçti; hedefli Ruff ve diff temiz. | G041 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G040 | TODO → IN_PROGRESS → REVIEW | main | R5 dahil Oracle paketi 73 geçti; hedefli Ruff ve diff temiz. | G040 inceleme onayı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G039 | REVIEW → DONE | main / 6f81383 | R3 dahil Oracle paketi 60 geçti; hedefli Ruff ve diff temiz. | G040 başlatıldı. |

@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G040 onaylandı. G041 — Oracle persistence, run-level aggregation ve worker EVALUATING entegrasyonu geliştirme/inceleme sırasındadır; G042'ye geçmeden önce G041 inceleme onayı gerekir.
+- G001–G040 onaylandı. G041 — Oracle persistence, run-level aggregation ve worker EVALUATING entegrasyonu incelemede; G042'ye geçmeden önce G041 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 

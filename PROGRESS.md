@@ -615,3 +615,13 @@ Devir: G040 TODO olarak başlatıldı. G040 yalnız R5 RECOVERY_CONSISTENCY ve r
 Kullanıcı G040 R5 RECOVERY_CONSISTENCY teslimini onayladı. G040 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `538b28f569059419a94cb9b914ec0acec60a6c94` olarak görev panosuna eklendi.
 
 Devir: G041 TODO olarak başlatıldı. G041 yalnız Oracle persistence, run-level aggregation ve worker EVALUATING entegrasyonunu kapsar.
+
+## G041 — Oracle persistence, kural başına verdict ve run sonucu
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- `evaluations` uygulamasına `RuleEvaluation` ve `RuleViolation` modelleri ile ilk migration eklendi. Her run/rule çifti tek güncel verdict taşır; status, karar zamanı, reason, expected/observed özetleri, evidence ref'leri ve confidence saklanır. FAIL sonucu `CONFIRMED_VIOLATION` confidence'lı ayrı `RuleViolation` üretir; INCONCLUSIVE `INSUFFICIENT_EVIDENCE`, SKIPPED `NOT_APPLICABLE` olarak ayrılır.
+- `evaluations/services/evaluator.py` frozen `policy_snapshot`, capability snapshot, kalıcı normalize `Observation` satırları ve run step'lerinin monotonic `elapsed_ms` özetlerinden R1–R5'i seçili `EVALUATE` adımında çağırır. Oracle fonksiyonları ORM almaz/değişmez; Django katmanı yalnız giriş dönüştürme ve persistence yapar. Scenario kimliği, target variantı veya `ground_truth.json` karar girdisi değildir.
+- Worker EVALUATE adımında geçici `EVALUATING` durumuna girer, rule verdict'lerini kaydeder ve mevcut aggregation ile terminal run outcome'u yazar. PENDING kalıcı kural verdict'i olarak saklanır ancak `TestRun.test_outcome` terminal olmayan PENDING'i taşımaz; sonraki değerlendirme terminal sonucu yazar. ERROR/CANCELLED veya cancel istenmiş run değerlendirilmez ve ürün FAIL'ine dönüştürülmez. Cleanup akışı, lease ve eski gözlemler değiştirilmedi.
+- T08 gerçek HTTP entegrasyonu healthy varyantta `NO_RESURRECTION PASS`, faulty varyantta `NO_RESURRECTION FAIL` ve confirmed violation olarak doğrulandı. Değerlendirme testleri beş kuralın aynı run altında ayrı kayıtlarını, FAIL aggregation önceliğini, eksik gözlemde INCONCLUSIVE, PENDING'in terminal outcome olmamasını ve ERROR/CANCELLED ayrımını kapsar.
+- Testler ve kalite: evaluator hedef paketi 8/8, hedefli G041+Oracle paketi 96/96, T08 gerçek HTTP entegrasyonu 2/2; tam regresyon kök 2/2, platform 259/259, referans SUT 75/75, ikinci SUT 9/9 (toplam 345) geçti. Üç Django `check`, `makemigrations --check --dry-run` ve `migrate --check`, kök Ruff ve `git diff --check` başarılı. Yeni migration dışında bağımlılık eklenmedi.
+- Devir: G041 REVIEW. G042 yalnız kullanıcı inceleme onayı sonrası event trace/evidence artifact depolama ve redaksiyon kapsamına geçebilir.

@@ -27,8 +27,10 @@ class StepResult:
 
 def unsupported_reason(action: str, params: dict) -> str:
     if action == "EVALUATE":
-        # G036 connects policy evaluation here.
-        return "EVALUATION_NOT_IMPLEMENTED"
+        rules = params.get("rules")
+        if not isinstance(rules, list) or not rules or any(not isinstance(rule, str) for rule in rules):
+            return "INVALID_EVALUATION_RULES"
+        return ""
     if action in DELIVERY_CAPABILITIES:
         fixture = params.get("fixture")
         if fixture is not None and (

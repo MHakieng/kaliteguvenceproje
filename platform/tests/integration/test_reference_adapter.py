@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from apps.evaluations.models import RuleEvaluation
 from apps.executions.models import ExecutionState, FaultAction, RunStep
 from apps.executions.services.run_service import queue_run
 from apps.policies.models import LifecyclePolicy
@@ -254,17 +255,17 @@ def _queue_reference_sequence(django_user_model, adapter, definition, *, variant
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(("variant", "final_state", "version"), [
-    ("healthy", EntityState.DELETED, 3),
-    ("faulty", EntityState.ACTIVE, 2),
+@pytest.mark.parametrize(("variant", "final_state", "version", "outcome"), [
+    ("healthy", EntityState.DELETED, 3, "PASS"),
+    ("faulty", EntityState.ACTIVE, 2, "FAIL"),
 ])
-def test_worker_runs_t08_sequence_with_polling_and_no_oracle(live_adapter, django_user_model, variant, final_state, version):
+def test_worker_runs_t08_sequence_and_persists_oracle_verdict(live_adapter, django_user_model, variant, final_state, version, outcome):
     t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
     # Reserve a short sampling window for the integration test.
     fixture_step = t08["variants"]["faulty"]["step"]
     steps = []
     for index, original in enumerate(t08["steps"], start=1):
-        if original["action"] in {"EVALUATE", "CLEANUP"}:
+        if original["action"] == "CLEANUP":
             continue
         step = original.copy()
         if "window_ms" in step:
@@ -273,10 +274,11 @@ def test_worker_runs_t08_sequence_with_polling_and_no_oracle(live_adapter, djang
         if index == fixture_step:
             t08["variants"]["faulty"]["step"] = len(steps)
     t08["steps"] = steps
+    t08["policy"]["rules"][0]["observation_window_ms"] = 150
     run = _queue_reference_sequence(django_user_model, live_adapter, t08, variant=variant)
     call_command("run_test_worker", "--once", stdout=StringIO())
     run.refresh_from_db()
-    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome is None
+    assert run.execution_state == ExecutionState.COMPLETED and run.test_outcome == outcome
     assert set(run.steps.values_list("status", flat=True)) == {RunStep.Status.COMPLETED}
     waits = run.steps.filter(action="WAIT_UNTIL")
     assert [step.output_snapshot["poll_status"] for step in waits] == ["MATCHED", "MATCHED"]
@@ -294,6 +296,11 @@ def test_worker_runs_t08_sequence_with_polling_and_no_oracle(live_adapter, djang
     assert hold.ack_json["delivery_id"] == release.ack_json["delivery_id"] == dispatch.ack_json["delivery_id"]
     assert dispatch.ack_json["run_id"] == str(run.pk)
     assert dispatch.request_json.get("variant") == ("stale_update_after_delete" if variant == "faulty" else None)
+    evaluation = run.rule_evaluations.get(rule_code="NO_RESURRECTION")
+    assert evaluation.status == outcome
+    assert evaluation.confidence == (
+        RuleEvaluation.Confidence.CONFIRMED_VIOLATION if outcome == "FAIL" else RuleEvaluation.Confidence.SUPPORTED
+    )
 
 
 @pytest.mark.django_db

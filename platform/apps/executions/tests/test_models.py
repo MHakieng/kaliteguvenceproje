@@ -194,7 +194,7 @@ def test_expired_lease_is_recovered_without_replaying_interrupted_run(run):
     assert run.test_outcome is None and run.finished_at and not RunLease.objects.filter(run=run).exists()
 
 
-def test_worker_once_marks_unimplemented_evaluation_without_making_http_requests(run, monkeypatch):
+def test_worker_once_rejects_invalid_evaluation_without_making_http_requests(run, monkeypatch):
     def unexpected_http(*args, **kwargs):
         pytest.fail("Unsupported plan must not contact the target.")
 
@@ -204,7 +204,7 @@ def test_worker_once_marks_unimplemented_evaluation_without_making_http_requests
     call_command("run_test_worker", "--once", stdout=output)
     run.refresh_from_db()
     assert f"Run {run.pk}: PREPARING" in output.getvalue()
-    assert "ERROR (EVALUATION_NOT_IMPLEMENTED)" in output.getvalue()
+    assert "ERROR (INVALID_EVALUATION_RULES)" in output.getvalue()
     assert run.execution_state == ExecutionState.ERROR and run.test_outcome is None
     assert run.steps.get().status == RunStep.Status.SKIPPED
     assert not RunLease.objects.filter(run=run).exists()
