@@ -554,3 +554,13 @@ Doğrulama: deadline-sınırı birim paketi 8/8, gerçek HTTP T08 healthy/faulty
 Kullanıcı G036 LIFE-Oracle çekirdeği ve T08 deadline-sınırı düzeltmesini onayladı. G036 `REVIEW → DONE` durumuna geçirildi; teslim commit'i `60da0b20947f9549c44313c0f04bdd3e9c98b68e`, takip eden hedefli T08 düzeltme commit'i `94bcca43b7471a2910b93873608ee1dbac00c787`dir.
 
 Devir: G037 TODO olarak başlatıldı. G037 yalnız R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE saf Oracle kurallarını kapsar.
+
+## G037 — R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE
+
+- Tarih: 2026-12-15. Rol: Motor. Dal: `main`.
+- `platform/apps/evaluations/oracle/delete_propagation.py`, delete kanıtı, rule scope, per-component gözlemler ve frozen policy deadline'ı üzerinden R1 kararını üretir. Her scoped component için deadline içinde `DELETED` veya `ABSENT` PASS kanıtıdır; deadline sonrasında erişilebilir `ACTIVE` FAIL kanıtıdır. Deadline içindeki erişilebilir aktif görünüm PENDING, eksik delete/gözlem veya UNAVAILABLE/UNKNOWN kanıtı INCONCLUSIVE olur. Disabled veya bilinen eksik capability SKIPPED üretir.
+- `platform/apps/evaluations/oracle/convergence.py`, update kanıtı ve beklenen sürümü kullanarak R4 kararını üretir. Her scoped component'in deadline içinde `ACTIVE` ve beklenen veya daha yeni sürümde görünmesi PASS'tir. Eski veya hedef sürümün yalnız deadline sonrasında gözlenmesi FAIL'tir; süre içindeki eski sürüm PENDING'tir. Beklenen sürüm, gözlem veya erişilebilirlik kanıtı eksikse INCONCLUSIVE; disabled/eksik capability SKIPPED olur.
+- Her iki fonksiyon yalnız existing `RuleVerdict`, `VerdictStatus`, `NormalizedObservation` ve frozen policy JSON girdilerini kullanır. ORM, HTTP, worker, ground truth veya senaryo kimliği kullanmaz. Rule-level FAIL/PENDING/INCONCLUSIVE/SKIPPED çıktıları G036 aggregation sözleşmesini değiştirmez. R2, R3, R5, persistence ve worker EVALUATING entegrasyonu kapsam dışı bırakıldı.
+- Testler: `platform/tests/unit/test_oracle_rules.py` ile R1/R4 PASS, FAIL, PENDING, INCONCLUSIVE, SKIPPED; deadline sınırları, `ABSENT`/`UNAVAILABLE`/`UNKNOWN` ayrımı, missing version, capability ve deterministik evidence ref dalları doğrulandı. Yeni G037 paketi 22, G036+G037 Oracle paketi 36 test geçti.
+- Tam regresyon: kök 2, platform 214, referans SUT 75, ikinci SUT 9; toplam 300 pytest geçti. Üç Django `check`, `makemigrations --check --dry-run`, `migrate --check`, Ruff ve `git diff --check` başarılı. Migration veya bağımlılık değişikliği yok.
+- Devir: G037 REVIEW, G038 TODO. G038 yalnız R2 NO_RESURRECTION ve silme sonrası gözlem penceresini ele almalıdır.

@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G036 onaylandı. G037 — R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE geliştirme/inceleme sırasındadır; G038'e geçmeden önce G037 inceleme onayı gerekir.
+- G001–G036 onaylandı. G037 — R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE incelemede; G038'e geçmeden önce G037 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
