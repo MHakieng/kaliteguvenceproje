@@ -564,3 +564,9 @@ Devir: G037 TODO olarak başlatıldı. G037 yalnız R1 DELETE_PROPAGATION ve R4 
 - Testler: `platform/tests/unit/test_oracle_rules.py` ile R1/R4 PASS, FAIL, PENDING, INCONCLUSIVE, SKIPPED; deadline sınırları, `ABSENT`/`UNAVAILABLE`/`UNKNOWN` ayrımı, missing version, capability ve deterministik evidence ref dalları doğrulandı. Yeni G037 paketi 22, G036+G037 Oracle paketi 36 test geçti.
 - Tam regresyon: kök 2, platform 214, referans SUT 75, ikinci SUT 9; toplam 300 pytest geçti. Üç Django `check`, `makemigrations --check --dry-run`, `migrate --check`, Ruff ve `git diff --check` başarılı. Migration veya bağımlılık değişikliği yok.
 - Devir: G037 REVIEW, G038 TODO. G038 yalnız R2 NO_RESURRECTION ve silme sonrası gözlem penceresini ele almalıdır.
+
+### G037 inceleme onayı · 2026-12-15
+
+Kullanıcı G037 R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE teslimini onayladı. G037 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `f4bfa97e673e33fc43d09193e4e4fffd9c1794a3` olarak görev panosuna eklendi.
+
+Devir: G038 TODO olarak başlatıldı. G038 yalnız R2 NO_RESURRECTION ve silme sonrası gözlem penceresi saf Oracle değerlendirmesini kapsar.

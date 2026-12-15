@@ -119,7 +119,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `DONE` | main / a569c4c |
 | [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `DONE` | main / dddd5ec930969a9326715fa395df8b6c964c0216 |
 | [G036](#g036) | LIFE-Oracle saf çekirdek, verdict modelleri ve aggregation | P0 | G005, G024, G029 | Motor | `DONE` | main / 60da0b20947f9549c44313c0f04bdd3e9c98b68e |
-| [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `REVIEW` | main |
+| [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `DONE` | main / f4bfa97e673e33fc43d09193e4e4fffd9c1794a3 |
 | [G038](#g038) | R2 NO_RESURRECTION ve silme sonrası gözlem penceresi | P0 | G034, G036 | Motor | `TODO` | — |
 | [G039](#g039) | R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı | P0 | G034, G036 | Motor | `TODO` | — |
 | [G040](#g040) | R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı | P0 | G034, G036 | Motor | `TODO` | — |
@@ -488,7 +488,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 <a id="g037"></a>
 ### G037 — R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE
 
-- **Durum:** `REVIEW` · **Geliştirme tamamlandı:** 2026-12-15 · **İnceleme onayı bekleniyor.**
+- **Durum:** `DONE` · **İnceleme onayı:** 2026-12-15 · **Geliştirme commit'i:** `f4bfa97e673e33fc43d09193e4e4fffd9c1794a3`.
 - **Öncelik:** P0 · **Rol:** Motor · **Tahmini büyüklük:** M · **Bağımlılık:** G034, G036.
 - **Yapılacak iş:** Silmenin etkin kopyalara belirtilen sürede yayılması ve güncellemenin hedef sürüme zamanında yakınsaması kurallarını uygula. Per-component deadline ve izinli gecikme gösterimi olmalı.
 - **İlgili dosya/klasörler:** `platform/apps/evaluations/oracle/{delete_propagation.py,convergence.py}; tests/unit/`.
@@ -743,6 +743,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Kullanıcı (inceleme), Codex (kayıt) | G037 | REVIEW → DONE | main / f4bfa97 | R1/R4 Oracle paketi 36 ve tam regresyon 300 geçti. | G038 başlatıldı. |
 | 2026-12-15 | Codex (hazırlayan) | G037 | TODO → IN_PROGRESS → REVIEW | main | R1/R4 saf Oracle testleri 22; Oracle paketi 36; tam regresyon 300 geçti. | G037 inceleme onayı. |
 | 2026-12-15 | Kullanıcı (inceleme), Codex (kayıt) | G036 | REVIEW → DONE | main / 60da0b2 | Oracle 14, T08 deadline düzeltmesi ve platform regresyonu 192 geçti. | G037 başlatıldı. |
 | 2026-12-15 | Codex (hazırlayan) | G036 | TODO → IN_PROGRESS → REVIEW | main | Saf Oracle aggregation testleri 14, deadline-sınırı poller testleri 8, T08 HTTP varyantları 2 ve platform regresyonu 192 geçti. | G036 inceleme onayı. |
