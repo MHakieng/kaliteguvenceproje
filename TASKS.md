@@ -121,7 +121,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G036](#g036) | LIFE-Oracle saf çekirdek, verdict modelleri ve aggregation | P0 | G005, G024, G029 | Motor | `DONE` | main / 60da0b20947f9549c44313c0f04bdd3e9c98b68e |
 | [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `DONE` | main / f4bfa97e673e33fc43d09193e4e4fffd9c1794a3 |
 | [G038](#g038) | R2 NO_RESURRECTION ve silme sonrası gözlem penceresi | P0 | G034, G036 | Motor | `DONE` | main / bcfc1ab4920aae0c373293d831ed0ac14a3d4de2 |
-| [G039](#g039) | R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı | P0 | G034, G036 | Motor | `TODO` | — |
+| [G039](#g039) | R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı | P0 | G034, G036 | Motor | `REVIEW` | main |
 | [G040](#g040) | R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı | P0 | G034, G036 | Motor | `TODO` | — |
 | [G041](#g041) | Oracle persistence, kural başına verdict ve run sonucu | P0 | G035, G036, G037, G038, G039, G040 | Motor | `TODO` | — |
 | [G042](#g042) | Kanıt depolama, korelasyon, event trace ve redaksiyon | P0 | G013, G034, G041 | Platform | `TODO` | — |
@@ -508,6 +508,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 <a id="g039"></a>
 ### G039 — R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı
 
+- **Durum:** `REVIEW` · **Geliştirme tamamlandı:** 2026-12-15 · **İnceleme onayı bekleniyor.**
 - **Öncelik:** P0 · **Rol:** Motor · **Tahmini büyüklük:** M · **Bağımlılık:** G034, G036.
 - **Yapılacak iş:** Sürüm azalması ve eski olayın yeni sürüm üzerine yazması durumlarını analiz et. Version olmayan black-box API’de timestamps üzerinden uydurma kesinlik oluşturma.
 - **İlgili dosya/klasörler:** `platform/apps/evaluations/oracle/no_stale_overwrite.py; tests/unit/`.
@@ -744,6 +745,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-15 | Codex (hazırlayan) | G039 | TODO → IN_PROGRESS → REVIEW | main | R3 dahil Oracle paketi 60 geçti; hedefli Ruff ve diff temiz. | G039 inceleme onayı. |
 | 2026-12-15 | Kullanıcı (inceleme), Codex (kayıt) | G038 | REVIEW → DONE | main / bcfc1ab | R2 dahil Oracle paketi 48 geçti. | G039 başlatıldı. |
 | 2026-12-15 | Codex (hazırlayan) | G038 | TODO → IN_PROGRESS → REVIEW | main | R2 dahil Oracle paketi 48 geçti; hedefli Ruff ve diff temiz. | G038 inceleme onayı. |
 | 2026-12-15 | Kullanıcı (inceleme), Codex (kayıt) | G037 | REVIEW → DONE | main / f4bfa97 | R1/R4 Oracle paketi 36 ve tam regresyon 300 geçti. | G038 başlatıldı. |

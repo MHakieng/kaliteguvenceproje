@@ -585,3 +585,12 @@ Devir: G038 TODO olarak başlatıldı. G038 yalnız R2 NO_RESURRECTION ve silme 
 Kullanıcı G038 R2 NO_RESURRECTION teslimini onayladı. G038 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `bcfc1ab4920aae0c373293d831ed0ac14a3d4de2` olarak görev panosuna eklendi.
 
 Devir: G039 TODO olarak başlatıldı. G039 yalnız R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı saf Oracle değerlendirmesini kapsar.
+
+## G039 — R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı
+
+- Tarih: 2026-12-15. Rol: Motor. Dal: `main`.
+- `platform/apps/evaluations/oracle/no_stale_overwrite.py` eklendi. R3 yalnız aynı entity ve scoped component için monotonic `elapsed_ms` ile kesin sıralanan `entity_version` gözlemlerini inceler. Erişilebilir, daha geç `v2` gözlemi önceki `v3`ten küçükse `VERSION_REGRESSION_OBSERVED` ile FAIL üretir; her componentte stabil veya artan en az iki kesin sürüm gözlemi PASS üretir.
+- Version olmayan, UNAVAILABLE/UNKNOWN, tek gözlemli veya aynı elapsed değeriyle sırası belirsiz veri ürün kusuru sayılmaz; INCONCLUSIVE kalır. Hedefin sürümü gözlemleyemediği açıkça biliniyorsa SKIPPED üretilir. `updated_at` veya başka timestamp alanlarından sürüm çıkarımı yapılmaz. Disabled veya capability eksiği de SKIPPED üretir.
+- Oracle yalnız existing `RuleVerdict`, `VerdictStatus`, `NormalizedObservation` ve frozen policy JSON kullanır. R1/R2/R4, aggregation, worker, persistence, ground truth ve R5 davranışları değiştirilmedi.
+- Testler: `platform/tests/unit/test_no_stale_overwrite.py` v3→v2 FAIL, stabil/artan PASS, eksik/unavailable/unknown/sırası belirsiz INCONCLUSIVE, başka entity'nin dışlanması ve SKIPPED dallarını doğrular. G036–G039 Oracle paketi 60/60 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri bu görev için tekrar çalıştırılmadı.
+- Devir: G039 REVIEW, G040 TODO. G040 yalnız R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtını ele almalıdır.
