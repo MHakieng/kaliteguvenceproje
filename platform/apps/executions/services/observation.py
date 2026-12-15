@@ -22,6 +22,8 @@ def capture_observations(
                 else adapter.observe_component(entity, component, run_id=run_id)
             )
         except DataJourneyError as exc:
+            if exc.code == ErrorCode.TIMEOUT and deadline_reached(deadline, clock()):
+                break
             if exc.code not in TRANSIENT_OBSERVATION_ERRORS:
                 return observations, exc.code.value
             error_code = exc.code.value

@@ -742,7 +742,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
-| 2026-12-15 | Codex (hazırlayan) | G036 | TODO → IN_PROGRESS → REVIEW | main | Saf Oracle aggregation testleri 14 geçti; tam pakette G036 dışı iki T08 pencere testi kararsız/başarısız görüldü. | G036 inceleme onayı; G037 başlamadan T08 test kararlılığı değerlendirilmeli. |
+| 2026-12-15 | Codex (hazırlayan) | G036 | TODO → IN_PROGRESS → REVIEW | main | Saf Oracle aggregation testleri 14, deadline-sınırı poller testleri 8, T08 HTTP varyantları 2 ve platform regresyonu 192 geçti. | G036 inceleme onayı. |
 | 2026-12-15 | Kullanıcı (inceleme), Codex (kayıt) | G035 | REVIEW → DONE | main / dddd5ec | Önceki devralma denetimi: 263 pytest; G035 odaklı 29; seçilmiş HTTP/T08 3 geçti. | G036 başlatıldı. |
 | 2026-12-14 | Codex (hazırlayan) | G035 | TODO → IN_PROGRESS → REVIEW | main | 263 pytest, cleanup, iptal ve ekip devri doğrulandı. | G036 TODO. |
 | 2026-12-13 | Kullanıcı (inceleme), Codex (kayıt) | G034 | REVIEW → DONE | main / a569c4c | Kullanıcı incelemesi onaylandı. | G035 başlatıldı. |

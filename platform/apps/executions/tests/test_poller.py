@@ -106,6 +106,16 @@ def test_observation_window_and_global_budget_are_bounded():
     assert len(samples) == 2
 
 
+def test_timeout_at_window_deadline_is_not_an_unavailable_observation():
+    result, samples = _poll(
+        iter([(None, None, None, 0.2)]),
+        params={"components": ["search"], "window_ms": 200, "poll_interval_ms": 100},
+    )
+
+    assert result.output["poll_status"] == "WINDOW_ELAPSED"
+    assert not samples
+
+
 def test_poll_attempt_limit_and_zero_timeout():
     stale = (Availability.AVAILABLE, EntityState.ACTIVE, 1, 0)
     params = {"condition": "PROJECTIONS_CONVERGED", "timeout_ms": 2_000, "poll_interval_ms": 1}

@@ -539,4 +539,12 @@ Devir: 35 görev DONE, G036 TODO ve G037–G061 TODO. G036 yalnız saf LIFE-Orac
 - Execution state aggregation girdisi değildir; bu nedenle worker ERROR/CANCELLED veya cleanup sonucu otomatik ürün FAIL'ine çevrilmez. G041, kalıcı kural değerlendirmelerini ve worker EVALUATING entegrasyonunu ekleyecektir; G037–G040 somut R1–R5 kural fonksiyonlarını ekleyecektir.
 - Testler: yeni saf Oracle paketi 14/14 geçti. PASS/FAIL/PENDING/INCONCLUSIVE/SKIPPED, karışık öncelikler, boş koleksiyon, yalnız SKIPPED, PASS+SKIPPED, sıralama bağımsızlığı, determinism ve execution state'in API dışında tutulması doğrulandı.
 - Regresyon ve kalite: ilk tam çağrıda kök 2 geçti; platformda 189 geçti, iki T08 pencere testi başarısız oldu; çağrı bu noktada durduğu için SUT paketleri ayrı çalıştırıldı. Hedefli tekrarında faulty T08 geçti, healthy T08 `WINDOW_ELAPSED` yerine `OBSERVATION_UNAVAILABLE` ile yeniden başarısız oldu. Bu, G036'nın dokunmadığı `executions/services/poller.py` / gerçek WSGI gözlem yolundadır ve bu görevde düzeltilmedi. Bu iki test dışarıda bırakıldığında platform 189 geçti (2 deselected); referans SUT 75 ve ikinci SUT 9 geçti. Üç Django `check`, `makemigrations --check --dry-run`, `migrate --check`, Ruff ve `git diff --check` başarılı. Yeni migration veya bağımlılık yok.
-- Devir: G036 REVIEW, G037 TODO. G036'nin saf çekirdek kabul kriterleri karşılandı; ancak G037'ye geçmeden önce T08 gözlem-penceresi testindeki kararlılık sorunu incelenmelidir.
+- Devir: G036 REVIEW, G037 TODO. G036'nin saf çekirdek kabul kriterleri karşılandı; G037 yalnız G036 inceleme onayından sonra ele alınmalıdır.
+
+### G036 hedefli T08 gözlem penceresi düzeltmesi · 2026-12-15
+
+G036 teslimi sonrasında görülen T08 healthy/faulty gerçek HTTP testleri hedefli incelendi. Kök neden, `capture_observations()` içinde gözlem penceresinin son anında istemci deadline'ı nedeniyle oluşan `TIMEOUT`un gerçek hedef erişimsizliği gibi `UNAVAILABLE/UNKNOWN` gözlemi olarak kaydedilmesiydi. Böylece önceki başarılı gözlemlere rağmen pencere sonucu yanlışlıkla `OBSERVATION_UNAVAILABLE` oluyordu.
+
+`platform/apps/executions/services/observation.py` yalnız timeout döndükten sonra gözlem deadline'ının gerçekten dolduğunu doğrulayınca bu yarım kalmış örneği bırakacak şekilde güncellendi. Pencere içindeki gerçek bağlantı/transport timeoutları mevcut `OBSERVATION_UNAVAILABLE` davranışını korur; ürün kuralı, poll deadline'ı veya T08 kabul kriteri gevşetilmedi.
+
+Doğrulama: deadline-sınırı birim paketi 8/8, gerçek HTTP T08 healthy/faulty varyantları 2/2 ve tam platform regresyonu 192/192 geçti. Hedefli Ruff ve `git diff --check` başarılı; migration veya bağımlılık değişikliği yok. G036 `REVIEW`, G037 `TODO` olarak kaldı.
