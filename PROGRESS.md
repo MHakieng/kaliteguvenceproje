@@ -579,3 +579,9 @@ Devir: G038 TODO olarak başlatıldı. G038 yalnız R2 NO_RESURRECTION ve silme 
 - Oracle yalnız existing `RuleVerdict`, `VerdictStatus`, `NormalizedObservation` ve frozen policy JSON kullanır. R1/R4 davranışı, aggregation, persistence, worker, ground truth ve R3 kapsamı değiştirilmedi.
 - Testler: `platform/tests/unit/test_no_resurrection.py` T08 v3→v2 FAIL, çok bileşenli PASS, PENDING pencere, ACTIVE'nin silinme öncesinde olması, eksik delete/takip, UNAVAILABLE, UNKNOWN, SKIPPED ve capability dallarını doğrular. G036–G038 Oracle paketi 48/48 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri bu görev için tekrar çalıştırılmadı.
 - Devir: G038 REVIEW, G039 TODO. G039 yalnız R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtını ele almalıdır.
+
+### G038 inceleme onayı · 2026-12-15
+
+Kullanıcı G038 R2 NO_RESURRECTION teslimini onayladı. G038 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `bcfc1ab4920aae0c373293d831ed0ac14a3d4de2` olarak görev panosuna eklendi.
+
+Devir: G039 TODO olarak başlatıldı. G039 yalnız R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtı saf Oracle değerlendirmesini kapsar.
