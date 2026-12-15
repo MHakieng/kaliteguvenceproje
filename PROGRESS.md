@@ -609,3 +609,9 @@ Devir: G040 TODO olarak başlatıldı. G040 yalnız R5 RECOVERY_CONSISTENCY ve r
 - Her scoped bileşen restore sonrası expected active version'a deadline içinde ulaştığında PASS; deadline sonrasında halen erişilebilir eski sürüm gözlenirse FAIL; pencere açıksa PENDING; UNAVAILABLE, UNKNOWN, eksik scope veya deadline sonrası belirleyici durum yoksa INCONCLUSIVE üretilir. `UNAVAILABLE` ile `ABSENT`/`UNKNOWN` birbirine çevrilmez. R1–R4 ve aggregation değiştirilmedi; persistence/worker entegrasyonu G041'e bırakıldı.
 - Testler: `platform/tests/unit/test_recovery_consistency.py` restore ACK ile fake-clock PASS/PENDING/FAIL sınırını, fault/restore control kanıtı yokken INCONCLUSIVE, erişilemeyen/eksik gözlemlerde INCONCLUSIVE ve uygulanamaz kurallarda SKIPPED dallarını doğrular. R5 dahil Oracle paketi 73/73 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri tekrar çalıştırılmadı.
 - Devir: G040 REVIEW. G041 yalnız kullanıcı inceleme onayından sonra Oracle persistence ve worker entegrasyonuna başlayabilir.
+
+### G040 inceleme onayı · 2026-12-16
+
+Kullanıcı G040 R5 RECOVERY_CONSISTENCY teslimini onayladı. G040 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `538b28f569059419a94cb9b914ec0acec60a6c94` olarak görev panosuna eklendi.
+
+Devir: G041 TODO olarak başlatıldı. G041 yalnız Oracle persistence, run-level aggregation ve worker EVALUATING entegrasyonunu kapsar.
