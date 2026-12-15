@@ -625,3 +625,9 @@ Devir: G041 TODO olarak başlatıldı. G041 yalnız Oracle persistence, run-leve
 - T08 gerçek HTTP entegrasyonu healthy varyantta `NO_RESURRECTION PASS`, faulty varyantta `NO_RESURRECTION FAIL` ve confirmed violation olarak doğrulandı. Değerlendirme testleri beş kuralın aynı run altında ayrı kayıtlarını, FAIL aggregation önceliğini, eksik gözlemde INCONCLUSIVE, PENDING'in terminal outcome olmamasını ve ERROR/CANCELLED ayrımını kapsar.
 - Testler ve kalite: evaluator hedef paketi 8/8, hedefli G041+Oracle paketi 96/96, T08 gerçek HTTP entegrasyonu 2/2; tam regresyon kök 2/2, platform 259/259, referans SUT 75/75, ikinci SUT 9/9 (toplam 345) geçti. Üç Django `check`, `makemigrations --check --dry-run` ve `migrate --check`, kök Ruff ve `git diff --check` başarılı. Yeni migration dışında bağımlılık eklenmedi.
 - Devir: G041 REVIEW. G042 yalnız kullanıcı inceleme onayı sonrası event trace/evidence artifact depolama ve redaksiyon kapsamına geçebilir.
+
+### G041 inceleme onayı · 2026-12-16
+
+Kullanıcı G041 Oracle persistence ve worker evaluation teslimini onayladı. G041 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `51b75b6bfd9c2dcb55f04b454c0d73644719ec51` olarak görev panosuna eklendi.
+
+Devir: G042 TODO olarak başlatıldı. G042 yalnız event trace, evidence artifact, collector ve redaksiyon kapsamını ele alır; report ve replay davranışı sonraki görevlere bırakılır.
