@@ -594,3 +594,9 @@ Devir: G039 TODO olarak başlatıldı. G039 yalnız R3 NO_STALE_OVERWRITE ve sü
 - Oracle yalnız existing `RuleVerdict`, `VerdictStatus`, `NormalizedObservation` ve frozen policy JSON kullanır. R1/R2/R4, aggregation, worker, persistence, ground truth ve R5 davranışları değiştirilmedi.
 - Testler: `platform/tests/unit/test_no_stale_overwrite.py` v3→v2 FAIL, stabil/artan PASS, eksik/unavailable/unknown/sırası belirsiz INCONCLUSIVE, başka entity'nin dışlanması ve SKIPPED dallarını doğrular. G036–G039 Oracle paketi 60/60 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri bu görev için tekrar çalıştırılmadı.
 - Devir: G039 REVIEW, G040 TODO. G040 yalnız R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtını ele almalıdır.
+
+### G039 inceleme onayı · 2026-12-16
+
+Kullanıcı G039 R3 NO_STALE_OVERWRITE teslimini onayladı. G039 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `6f81383a14617bb81302535ada0c2366315bbca5` olarak görev panosuna eklendi.
+
+Devir: G040 TODO olarak başlatıldı. G040 yalnız R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı saf Oracle değerlendirmesini kapsar.
