@@ -548,3 +548,9 @@ G036 teslimi sonrasında görülen T08 healthy/faulty gerçek HTTP testleri hede
 `platform/apps/executions/services/observation.py` yalnız timeout döndükten sonra gözlem deadline'ının gerçekten dolduğunu doğrulayınca bu yarım kalmış örneği bırakacak şekilde güncellendi. Pencere içindeki gerçek bağlantı/transport timeoutları mevcut `OBSERVATION_UNAVAILABLE` davranışını korur; ürün kuralı, poll deadline'ı veya T08 kabul kriteri gevşetilmedi.
 
 Doğrulama: deadline-sınırı birim paketi 8/8, gerçek HTTP T08 healthy/faulty varyantları 2/2 ve tam platform regresyonu 192/192 geçti. Hedefli Ruff ve `git diff --check` başarılı; migration veya bağımlılık değişikliği yok. G036 `REVIEW`, G037 `TODO` olarak kaldı.
+
+### G036 inceleme onayı · 2026-12-15
+
+Kullanıcı G036 LIFE-Oracle çekirdeği ve T08 deadline-sınırı düzeltmesini onayladı. G036 `REVIEW → DONE` durumuna geçirildi; teslim commit'i `60da0b20947f9549c44313c0f04bdd3e9c98b68e`, takip eden hedefli T08 düzeltme commit'i `94bcca43b7471a2910b93873608ee1dbac00c787`dir.
+
+Devir: G037 TODO olarak başlatıldı. G037 yalnız R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE saf Oracle kurallarını kapsar.
