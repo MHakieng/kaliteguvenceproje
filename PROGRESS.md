@@ -600,3 +600,12 @@ Devir: G039 TODO olarak başlatıldı. G039 yalnız R3 NO_STALE_OVERWRITE ve sü
 Kullanıcı G039 R3 NO_STALE_OVERWRITE teslimini onayladı. G039 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `6f81383a14617bb81302535ada0c2366315bbca5` olarak görev panosuna eklendi.
 
 Devir: G040 TODO olarak başlatıldı. G040 yalnız R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı saf Oracle değerlendirmesini kapsar.
+
+## G040 — R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- `platform/apps/evaluations/oracle/recovery.py` eklendi. Saf Python `evaluate_recovery_consistency()` yalnız frozen policy, normalize gözlemler, beklenen sürüm ve fault/restore kontrol kanıtlarını alır; Django ORM, HTTP, SUT veritabanı, worker, scenario kimliği veya ground truth okumaz.
+- R5 yalnız `fault_applied is True` ve `restore_acknowledged is True` ise deadline'ı restore ACK zamanından başlatır. Fault uygulanmadıysa veya restore ACK açıkça yoksa kural SKIPPED; control kanıtı bilinmiyorsa veya zorunlu toparlanma kanıtı eksikse INCONCLUSIVE olur. Böylece restore kanıtsız PASS/FAIL üretilmez.
+- Her scoped bileşen restore sonrası expected active version'a deadline içinde ulaştığında PASS; deadline sonrasında halen erişilebilir eski sürüm gözlenirse FAIL; pencere açıksa PENDING; UNAVAILABLE, UNKNOWN, eksik scope veya deadline sonrası belirleyici durum yoksa INCONCLUSIVE üretilir. `UNAVAILABLE` ile `ABSENT`/`UNKNOWN` birbirine çevrilmez. R1–R4 ve aggregation değiştirilmedi; persistence/worker entegrasyonu G041'e bırakıldı.
+- Testler: `platform/tests/unit/test_recovery_consistency.py` restore ACK ile fake-clock PASS/PENDING/FAIL sınırını, fault/restore control kanıtı yokken INCONCLUSIVE, erişilemeyen/eksik gözlemlerde INCONCLUSIVE ve uygulanamaz kurallarda SKIPPED dallarını doğrular. R5 dahil Oracle paketi 73/73 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri tekrar çalıştırılmadı.
+- Devir: G040 REVIEW. G041 yalnız kullanıcı inceleme onayından sonra Oracle persistence ve worker entegrasyonuna başlayabilir.
