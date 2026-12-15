@@ -641,3 +641,9 @@ Devir: G042 TODO olarak başlatıldı. G042 yalnız event trace, evidence artifa
 - Redaction recursive çalışır: token/secret/auth/cookie/password ile profile name/e-mail alanları evidence JSON'a `[REDACTED]` olarak girer. T08 gerçek HTTP akışında healthy/faulty event trace, fault ACK ve oracle kayıtları aynı run altında doğrulandı.
 - Testler ve kalite: `test_collector.py` 3/3; evidence+evaluator+execution hedef paketi 27/27; gerçek T08 HTTP entegrasyonu 2/2 geçti. Platform `check`, `makemigrations --check --dry-run`, yerel `migrate` ve `migrate --check`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak 345 testlik tam regresyon tekrar çalıştırılmadı.
 - Devir: G042 REVIEW. G043 yalnız kullanıcı inceleme onayı sonrası nedensellik iddiasını aşmayan timeline görünümünü ele almalıdır.
+
+### G042 inceleme onayı · 2026-12-16
+
+Kullanıcı G042 evidence collection ve redaction teslimini onayladı. G042 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `64c3242d2a39e1476d4eccda935f73f329ef4afa` olarak görev panosuna eklendi.
+
+Devir: G043 TODO olarak başlatıldı. G043 yalnız run-scoped timeline view-modeli ve endpointini kapsar; report/export/replay davranışı sonraki görevlere bırakılır.
