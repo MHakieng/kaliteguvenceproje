@@ -522,3 +522,11 @@ Kullanıcı `a569c4c8172aadc3898dee943b7ec7878f11e416` teslimini onayladı. G034
 ## GitHub ekip paylaşımı · 2026-12-14
 
 Kullanıcı mevcut yerel proje geçmişinin GitHub üzerinden paylaşılmasını istedi. macOS klonlama, kurulum ve test komutları HANDOVER.md dosyasına eklendi. Ekip her görevde TASKS.md durumunu ve PROGRESS.md kaydını kodla birlikte paylaşır. G035 incelemede ve G036 sıradadır.
+
+### G035 kapsamlı devralma denetimi onayı · 2026-12-15
+
+Kullanıcı, kapsamlı devralma denetiminin ardından G035'i resmî olarak onayladı. G035 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `dddd5ec930969a9326715fa395df8b6c964c0216` olarak görev panosuna eklendi.
+
+Önceki denetim oturumunda elde edilmiş, bu onay oturumunda yeniden çalıştırılmamış doğrulama kanıtı: toplam 263 pytest başarılı (kök 2, platform 177, referans SUT 75, ikinci SUT 9); G035 hedefli paket 29 başarılı; seçilmiş gerçek HTTP worker/T08 entegrasyon kontrolleri 3 başarılı. Üç Django `check`, migration-drift (`makemigrations --check --dry-run`) ve Ruff kontrolleri başarılıydı. Bu kayıt önceki denetimin gerçek sonucudur; bu oturumda yeniden test sonucu olarak yorumlanmamalıdır.
+
+Devir: 35 görev DONE, G036 TODO ve G037–G061 TODO. G036 yalnız saf LIFE-Oracle verdict/aggregation çekirdeği kapsamıyla ele alınacaktır.

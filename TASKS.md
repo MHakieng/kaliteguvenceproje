@@ -117,7 +117,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G032](#g032) | Orchestrator ve temel CRUD/RESET step handlerları | P0 | G021, G022, G030, G031 | Motor | `DONE` | main / 1cd2741 |
 | [G033](#g033) | Fault/sequence step handlerları ve yetenek güvenliği | P0 | G032, G021 | Motor | `DONE` | main / 4e5c105 |
 | [G034](#g034) | Gözlem pollerı, deadline/monotonic zaman ve WAIT_UNTIL | P0 | G032, G005 | Motor | `DONE` | main / a569c4c |
-| [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `REVIEW` | main |
+| [G035](#g035) | Cleanup, cancel, retry güvenliği ve run durum geçişleri | P0 | G031, G032, G033, G034 | Motor | `DONE` | main / dddd5ec930969a9326715fa395df8b6c964c0216 |
 | [G036](#g036) | LIFE-Oracle saf çekirdek, verdict modelleri ve aggregation | P0 | G005, G024, G029 | Motor | `TODO` | — |
 | [G037](#g037) | R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE | P0 | G034, G036 | Motor | `TODO` | — |
 | [G038](#g038) | R2 NO_RESURRECTION ve silme sonrası gözlem penceresi | P0 | G034, G036 | Motor | `TODO` | — |
@@ -466,6 +466,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 <a id="g035"></a>
 ### G035 — Cleanup, cancel, retry güvenliği ve run durum geçişleri
 
+- **Durum:** `DONE` · **İnceleme onayı:** 2026-12-15 · **Geliştirme commit'i:** `dddd5ec930969a9326715fa395df8b6c964c0216`.
 - **Öncelik:** P0 · **Rol:** Motor · **Tahmini büyüklük:** M · **Bağımlılık:** G031, G032, G033, G034.
 - **Yapılacak iş:** Run terminal state, cleanup result, cancel request, target reset ve koşu başarısız olunca izolasyon kontrolü ekle. Körlemesine tekrarlanan mutasyon yapma; yeniden deneme sadece idempotent sözleşmeyle.
 - **İlgili dosya/klasörler:** `platform/apps/executions/services/{cleanup.py,recovery.py}; views.py; tests/`.

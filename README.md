@@ -50,7 +50,7 @@ Worker'ı üç servisle birlikte başlatmak için `start --worker` kullanın. Ya
 .\.venv\Scripts\python.exe platform/manage.py run_test_worker --once
 ```
 
-Worker, RESET, CRUD, desteklenen fault ad?mlar? ve s?reli g?zlemleri ?al??t?r?r. Ko?u tamamland???nda, hata verdi?inde veya iptal edildi?inde worker ko?uya ait kay?tlar? temizler. Do?rulanamayan temizlik ayn? hedefte yeni ko?ular? engeller. Ayr?nt?lar ve devralma komutlar? [HANDOVER.md](HANDOVER.md) dosyas?ndad?r.
+Worker, RESET, CRUD, desteklenen fault adımları ve süreli gözlemleri çalıştırır. Koşu tamamlandığında, hata verdiğinde veya iptal edildiğinde worker koşuya ait kayıtları temizler. Doğrulanamayan temizlik aynı hedefte yeni koşuları engeller. Ayrıntılar ve devralma komutları [HANDOVER.md](HANDOVER.md) dosyasındadır.
 
 ## Kalite kontrolleri
 
