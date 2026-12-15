@@ -570,3 +570,12 @@ Devir: G037 TODO olarak başlatıldı. G037 yalnız R1 DELETE_PROPAGATION ve R4 
 Kullanıcı G037 R1 DELETE_PROPAGATION ve R4 CONVERGENCE_DEADLINE teslimini onayladı. G037 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `f4bfa97e673e33fc43d09193e4e4fffd9c1794a3` olarak görev panosuna eklendi.
 
 Devir: G038 TODO olarak başlatıldı. G038 yalnız R2 NO_RESURRECTION ve silme sonrası gözlem penceresi saf Oracle değerlendirmesini kapsar.
+
+## G038 — R2 NO_RESURRECTION ve silme sonrası gözlem penceresi
+
+- Tarih: 2026-12-15. Rol: Motor. Dal: `main`.
+- `platform/apps/evaluations/oracle/no_resurrection.py` eklendi. Kural, delete zaman kanıtından sonra her scoped component için gerçek `DELETED` veya `ABSENT` gözlemini önkoşul kabul eder; tek başına delete cevabı veya delete zamanı yeterli değildir. Her bileşen için pencere bu ilk doğrulanmış silinme gözleminden başlar.
+- Doğrulanmış silinmeden sonra erişilebilir herhangi `ACTIVE` gözlem R2 FAIL / `ACTIVE_AFTER_VERIFIED_DELETION` üretir; sürüm varsa bu kanıt evidence ref'leriyle birlikte korunur. T08'in `DELETED v3 → ACTIVE v2` dizisi bu nedenle FAIL olur. Pencere tamamlanınca takipte ACTIVE yoksa PASS; pencere sürüyorsa PENDING; eksik silinme/takip, UNAVAILABLE veya UNKNOWN takip gözlemi INCONCLUSIVE; disabled ya da capability eksiği SKIPPED olur.
+- Oracle yalnız existing `RuleVerdict`, `VerdictStatus`, `NormalizedObservation` ve frozen policy JSON kullanır. R1/R4 davranışı, aggregation, persistence, worker, ground truth ve R3 kapsamı değiştirilmedi.
+- Testler: `platform/tests/unit/test_no_resurrection.py` T08 v3→v2 FAIL, çok bileşenli PASS, PENDING pencere, ACTIVE'nin silinme öncesinde olması, eksik delete/takip, UNAVAILABLE, UNKNOWN, SKIPPED ve capability dallarını doğrular. G036–G038 Oracle paketi 48/48 geçti; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon, Django ve migration kontrolleri bu görev için tekrar çalıştırılmadı.
+- Devir: G038 REVIEW, G039 TODO. G039 yalnız R3 NO_STALE_OVERWRITE ve sürüm sırası kanıtını ele almalıdır.
