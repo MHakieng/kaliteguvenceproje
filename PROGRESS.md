@@ -647,3 +647,13 @@ Devir: G042 TODO olarak başlatıldı. G042 yalnız event trace, evidence artifa
 Kullanıcı G042 evidence collection ve redaction teslimini onayladı. G042 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `64c3242d2a39e1476d4eccda935f73f329ef4afa` olarak görev panosuna eklendi.
 
 Devir: G043 TODO olarak başlatıldı. G043 yalnız run-scoped timeline view-modeli ve endpointini kapsar; report/export/replay davranışı sonraki görevlere bırakılır.
+
+## G043 — Nedensellik iddiasını aşmayan olay zaman çizelgesi
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `evidence/services/timeline.py` mevcut run'ın EventTrace, FaultAction, Observation, RuleEvaluation/RuleViolation ve EvidenceArtifact kayıtlarından salt-okunur, run-scoped JSON view-model üretir. `GET /api/v1/runs/<id>/timeline/` yalnız run sahibine açıktır.
+- Timeline yalnız gerçek timestamp içeren created/dispatched/processed, held/released, observation ve Oracle verdict satırlarını sıralar; eksik timestamp'i başka alandan türetmez. Artifact URI'leri payload içeriği yerine referans olarak verilir; cross-run kayıtlar sorgulanmaz.
+- Oracle kararları timeline'da `CONFIRMED_VIOLATION`, `SUPPORTED_HYPOTHESIS` veya `UNKNOWN_CAUSE` olarak görünür. Her açıklama gözlemsel kanıtı belirtir ve otomatik kök neden iddiası yapmadığını açıkça söyler. `execution_state` ve mevcut `test_outcome` hesaplanmadan olduğu gibi taşınır.
+- T08 gerçek worker koşusunda v2 `DELIVERY_HELD` → v3 `USER_DELETED` → v2 `DELIVERY_RELEASED` sırası healthy/faulty varyantlarda evidence tabanlı doğrulandı. Redacted artifact payload'ları endpoint tarafından açığa çıkarılmaz.
+- Testler ve kalite: `test_timeline.py` 3/3; timeline+collector+evaluator hedef paketi 14/14; gerçek T08 HTTP entegrasyonu 2/2 geçti. Platform `check`, `makemigrations --check --dry-run`, `migrate --check`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı.
+- Devir: G043 REVIEW. G044 yalnız kullanıcı inceleme onayı sonrası sanitize edilmiş JSON/HTML report snapshot üretimini ele almalıdır.

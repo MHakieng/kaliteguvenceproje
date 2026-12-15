@@ -10,6 +10,7 @@ import httpx
 import pytest
 from apps.evaluations.models import RuleEvaluation
 from apps.evidence.models import EventTrace, EvidenceArtifact
+from apps.evidence.services.timeline import build_timeline
 from apps.executions.models import ExecutionState, FaultAction, RunStep
 from apps.executions.services.run_service import queue_run
 from apps.policies.models import LifecyclePolicy
@@ -305,6 +306,14 @@ def test_worker_runs_t08_sequence_and_persists_oracle_verdict(live_adapter, djan
     assert EventTrace.objects.filter(run=run).count() == len(run.cleanup_result["event_trace"])
     assert run.evidence_artifacts.filter(kind=EvidenceArtifact.Kind.EVENT_TRACE).exists()
     assert run.evidence_artifacts.filter(kind=EvidenceArtifact.Kind.FAULT_ACK).exists()
+    timeline = build_timeline(run)
+    held = next(index for index, entry in enumerate(timeline["entries"]) if entry["kind"] == "DELIVERY_HELD")
+    deleted = next(
+        index for index, entry in enumerate(timeline["entries"])
+        if entry["kind"] == "EVENT_CREATED" and entry["details"]["event_type"] == "USER_DELETED"
+    )
+    released = next(index for index, entry in enumerate(timeline["entries"]) if entry["kind"] == "DELIVERY_RELEASED")
+    assert held < deleted < released
 
 
 @pytest.mark.django_db
