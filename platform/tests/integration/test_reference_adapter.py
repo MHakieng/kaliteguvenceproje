@@ -9,6 +9,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from apps.evaluations.models import RuleEvaluation
+from apps.evidence.models import EventTrace, EvidenceArtifact
 from apps.executions.models import ExecutionState, FaultAction, RunStep
 from apps.executions.services.run_service import queue_run
 from apps.policies.models import LifecyclePolicy
@@ -301,6 +302,9 @@ def test_worker_runs_t08_sequence_and_persists_oracle_verdict(live_adapter, djan
     assert evaluation.confidence == (
         RuleEvaluation.Confidence.CONFIRMED_VIOLATION if outcome == "FAIL" else RuleEvaluation.Confidence.SUPPORTED
     )
+    assert EventTrace.objects.filter(run=run).count() == len(run.cleanup_result["event_trace"])
+    assert run.evidence_artifacts.filter(kind=EvidenceArtifact.Kind.EVENT_TRACE).exists()
+    assert run.evidence_artifacts.filter(kind=EvidenceArtifact.Kind.FAULT_ACK).exists()
 
 
 @pytest.mark.django_db

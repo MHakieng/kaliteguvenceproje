@@ -631,3 +631,13 @@ Devir: G041 TODO olarak başlatıldı. G041 yalnız Oracle persistence, run-leve
 Kullanıcı G041 Oracle persistence ve worker evaluation teslimini onayladı. G041 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `51b75b6bfd9c2dcb55f04b454c0d73644719ec51` olarak görev panosuna eklendi.
 
 Devir: G042 TODO olarak başlatıldı. G042 yalnız event trace, evidence artifact, collector ve redaksiyon kapsamını ele alır; report ve replay davranışı sonraki görevlere bırakılır.
+
+## G042 — Kanıt depolama, korelasyon, event trace ve redaksiyon
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `evidence` uygulamasına teknik sözleşmedeki `EventTrace`, `EvidenceArtifact`, `ReportSnapshot` ve `ReplayRequest` modelleri ile ilk migration eklendi. Report/replay için yalnız şema vardır; export, report üretimi, timeline ve yeni run başlatma davranışı eklenmedi.
+- `collect_run_evidence()` mevcut run'ın RunStep, Observation, FaultAction, RuleEvaluation/RuleViolation ve cleanup öncesinde alınmış gerçek event trace kayıtlarını idempotent biçimde ilişkilendirir. Event trace aynı `run_id` ile doğrulanır, delivery ID ile tekilleştirilir; artefaktlar run-scoped URI, canonical SHA-256 ve sanitize edilmiş JSON payload ile saklanır.
+- Worker cleanup sonrasında collector'ı çağırır. Collector hatası cleanup sonucu veya execution state'i ürün FAIL'e dönüştürmez; Oracle verdict, `test_outcome`, lease ve cancel semantiği değiştirilmedi. Ground truth hiç okunmaz.
+- Redaction recursive çalışır: token/secret/auth/cookie/password ile profile name/e-mail alanları evidence JSON'a `[REDACTED]` olarak girer. T08 gerçek HTTP akışında healthy/faulty event trace, fault ACK ve oracle kayıtları aynı run altında doğrulandı.
+- Testler ve kalite: `test_collector.py` 3/3; evidence+evaluator+execution hedef paketi 27/27; gerçek T08 HTTP entegrasyonu 2/2 geçti. Platform `check`, `makemigrations --check --dry-run`, yerel `migrate` ve `migrate --check`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak 345 testlik tam regresyon tekrar çalıştırılmadı.
+- Devir: G042 REVIEW. G043 yalnız kullanıcı inceleme onayı sonrası nedensellik iddiasını aşmayan timeline görünümünü ele almalıdır.

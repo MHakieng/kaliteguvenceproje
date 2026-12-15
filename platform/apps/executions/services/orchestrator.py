@@ -7,10 +7,11 @@ from common.clocks import deadline_ns, deadline_reached, elapsed_ms, monotonic_n
 from common.errors import DataJourneyError, ErrorCode
 from common.http import LocalHTTPClient
 from common.schemas import CorrelationId, RunId
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from apps.evaluations.services.evaluator import evaluate_run
+from apps.evidence.services.collector import collect_run_evidence
 from apps.scenarios.services.capabilities import DELIVERY_CAPABILITIES
 from apps.targets.connection import registry
 from apps.targets.models import TestTarget
@@ -77,6 +78,10 @@ def execute_run(run: TestRun, worker_id: str) -> None:
         if not begin_cleanup(run.pk, worker_id):
             return
         state, details = cleanup_run(run, worker_id)
+        try:
+            details = {**details, "evidence": collect_run_evidence(run.pk, event_trace=details.get("event_trace"))}
+        except (DatabaseError, TypeError, ValueError):
+            details = {**details, "evidence_error": "EVIDENCE_COLLECTION_FAILED"}
         if cleanup_step is not None:
             status = RunStep.Status.ERROR if state == CleanupState.FAILED else RunStep.Status.COMPLETED
             result = StepResult(output=details, error_code=details["reason"] if status == RunStep.Status.ERROR else "")
