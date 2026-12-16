@@ -1,8 +1,13 @@
+from apps.dashboard.views import (
+    DashboardView,
+    PolicyListView,
+    ScenarioListView,
+    TargetCheckView,
+    TargetListView,
+)
 from django.contrib import admin
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import include, path
-from django.views.generic import TemplateView
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -23,9 +28,13 @@ def health(request):
 
 
 urlpatterns = [
-    path("", login_required(TemplateView.as_view(template_name="dashboard/index.html")), name="dashboard"),
+    path("", DashboardView.as_view(), name="dashboard"),
     path("accounts/login/", LoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
+    path("targets/", TargetListView.as_view(), name="target-list"),
+    path("targets/<uuid:pk>/check/", TargetCheckView.as_view(), name="target-check-page"),
+    path("policies/", PolicyListView.as_view(), name="policy-list"),
+    path("scenarios/", ScenarioListView.as_view(), name="scenario-page"),
     path("health/", health, name="health"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.targets.urls")),

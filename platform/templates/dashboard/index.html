@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>DataJourney</h1>
-<form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <button type="submit">Oturumu kapat</button>
-</form>
+<h1>Veri yaşam döngüsü testleri</h1>
+<p>Hedef ekleyin, dondurulmuş politika revizyonu oluşturun ve uygun T01–T16 senaryosunu seçin.</p>
+<div class="cards">
+    <a href="{% url 'target-list' %}">1. Hedefler</a>
+    <a href="{% url 'policy-list' %}">2. Politikalar</a>
+    <a href="{% url 'scenario-page' %}">3. Senaryolar</a>
+</div>
 {% endblock %}

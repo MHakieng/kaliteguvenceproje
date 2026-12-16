@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Senaryolar | DataJourney{% endblock %}
+{% block content %}
+<h1>Senaryo kataloğu</h1>
+<form method="get"><label for="target">Uygunluk hedefi</label><select id="target" name="target"><option value="">Hedef seçin</option>{% for target in targets %}<option value="{{ target.pk }}" {% if selected_target.pk == target.pk %}selected{% endif %}>{{ target.name }}</option>{% endfor %}</select><button>Uygunluğu göster</button></form>
+{% if selected_target %}<p>Seçili hedef: <strong>{{ selected_target.name }}</strong>. Sağlık/capability kaydı yoksa plan bloke gösterilir.</p>{% endif %}
+<table><thead><tr><th>Kod</th><th>Senaryo</th><th>Öncelik</th><th>Gerekli mod</th><th>Uygunluk</th></tr></thead><tbody>
+{% for scenario, plan in scenario_rows %}<tr><td>{{ scenario.code }}</td><td>{{ scenario.name }}<br><small>{{ scenario.description }}</small></td><td>{{ scenario.priority }}</td><td>{{ scenario.required_mode }}</td><td>{{ plan.status }}{% if plan.reason_code %}: {{ plan.reason_code }}{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Katalog henüz yüklenmedi.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

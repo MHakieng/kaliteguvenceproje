@@ -745,3 +745,18 @@ Devir: G049 T14, T16 ve secondary hedefte unsupported capability kabulü için b
 - Secondary hedefte T08 başlatma isteği capability planlamasında `422 SKIPPED_UNSUPPORTED_CAPABILITY` döndürür; `EVENT_HOLD` eksik capability olarak bildirilir, ürün `FAIL`i veya ek TestRun oluşmaz.
 - Testler ve kalite: gerçek reference T14 HTTP/worker paketi 1/1; gerçek secondary T16/unsupported-T08 HTTP paketi 1/1; scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model, migration veya bağımlılık değişikliği yok.
 - Devir: G049 REVIEW. G050 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G049 inceleme onayı · 2026-12-16
+
+Kullanıcı G049 T14/T16 ve secondary unsupported capability kabulünü onayladı. G049 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `b668ae8de17330981cb66beb37aa74b7b2e64109` olarak görev panosuna eklendi.
+
+Devir: G050, mevcut API/model katmanını değiştirmeden Django Templates temel shell, hedef, politika ve senaryo ekranlarını ele alır.
+
+## G050 — Django Templates: temel shell, hedef/politika/senaryo ekranları
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `dashboard` app'e server-rendered view ve formlar eklendi. Ortak `base.html` erişilebilir navbar, session logout, CSRF mesajları ve statik CSS shell'i sağlar; React, SPA veya ayrı frontend bağımlılığı eklenmedi.
+- `/targets/` sahiplik filtreli hedef listesini, açıklayıcı form validation'ını, yerel hedef eklemeyi ve mevcut `check_target` servisini kullanan CSRF korumalı bağlantı kontrol postunu sunar. Gizli değer formda kabul edilmez; yalnız çevre değişkeni adı açıklanır.
+- `/policies/` mevcut `PolicyDefinitionForm` doğrulamasını kullanarak `LifecyclePolicy` ile ilk frozen revizyonu tek transaction'da oluşturur. `/scenarios/` T01–T16 kataloğunu seçili hedefin güncel capability snapshot'ına göre mevcut planlayıcıyla READY/SKIPPED/BLOCKED olarak gösterir.
+- Testler ve kalite: dashboard template flow (login → target ekleme → check → politika/revizyon → katalog hedef seçimi) ve validation 3/3; mevcut auth CSRF paketiyle toplam 5/5; ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata göre tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
+- Devir: G050 REVIEW. G051 başlatılmadı; kullanıcı inceleme onayı bekleniyor.

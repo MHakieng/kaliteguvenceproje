@@ -131,8 +131,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G046](#g046) | T01–T05: başarılı akış, gecikme ve timeout E2E | P0 | G016, G021, G026, G032, G034, G037, G041 | Motor | `DONE` | main / 04984e10236e01d6fd42a35a448fc4c4d1709bb8 |
 | [G047](#g047) | T07/T09/T10/T12: kusur, sürüm, duplicate ve recovery E2E | P0 | G016, G021, G026, G033, G034, G037, G039, G040, G041 | Motor | `DONE` | main / a60840b45099852fc50fc0b22fa5c2c478c2f1ab |
 | [G048](#g048) | T08 imza testi: gerçek resurrection ve sağlıklı karşı örnek | P0 | G014, G015, G016, G021, G026, G033, G034, G038, G041, G042, G043, G045 | Ortak | `DONE` | main / 35531b64f34f81fd44440352a89734b32469b743 |
-| [G049](#g049) | T14, T16 ve unsupported capability uçtan uca kabulü | P0 | G017, G022, G026, G027, G032, G034, G041, G042 | Motor | `REVIEW` | main |
-| [G050](#g050) | Django Templates: temel shell, hedef/politika/senaryo ekranları | P0 | G018, G019, G024, G027, G028 | Platform | `TODO` | — |
+| [G049](#g049) | T14, T16 ve unsupported capability uçtan uca kabulü | P0 | G017, G022, G026, G027, G032, G034, G041, G042 | Motor | `DONE` | main / b668ae8de17330981cb66beb37aa74b7b2e64109 |
+| [G050](#g050) | Django Templates: temel shell, hedef/politika/senaryo ekranları | P0 | G018, G019, G024, G027, G028 | Platform | `REVIEW` | main |
 | [G051](#g051) | Django Templates: run başlatma, durum polling ve sonuç ekranı | P0 | G030, G035, G041, G050 | Platform | `TODO` | — |
 | [G052](#g052) | Timeline/rapor/replay ekranları ve indirme akışı | P0 | G043, G044, G045, G051 | Platform | `TODO` | — |
 | [G053](#g053) | Deney baseline A/B, ground truth ve ölçüm raporu | P0 | G046, G047, G048, G049 | Motor | `TODO` | — |
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G050 | TODO → IN_PROGRESS → REVIEW | main | Template route/login/CSRF hedef+kontrol+politika+katalog paketi 3/3; auth ile birlikte 5/5; Ruff ve diff geçti. | G050 inceleme onayı; G051 başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G049 | REVIEW → DONE | main / b668ae8 | T14/T16/unsupported secondary kabulü onaylandı. | G050 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G049 | TODO → IN_PROGRESS → REVIEW | main | Gerçek reference T14 HTTP 1/1; gerçek secondary T16 + unsupported T08 HTTP 1/1; katalog/planlama 13/13; Ruff ve diff geçti. | G049 inceleme onayı; G050 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G048 | REVIEW → DONE | main / 35531b6 | T08 healthy/faulty/replay E2E kabulü onaylandı. | G049 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G048 | TODO → IN_PROGRESS → REVIEW | main | Gerçek healthy/faulty/faulty-replay T08 HTTP paketi 1; Ruff ve diff geçti. | G048 inceleme onayı; G049 başlatılmadı. |

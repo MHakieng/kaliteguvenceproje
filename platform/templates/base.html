@@ -1,11 +1,27 @@
 <!doctype html>
 <html lang="tr">
 <head>
+    {% load static %}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}DataJourney{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
 </head>
 <body>
-    <main>{% block content %}{% endblock %}</main>
+    <header class="site-header">
+        <a class="brand" href="{% url 'dashboard' %}">DataJourney</a>
+        {% if user.is_authenticated %}
+        <nav aria-label="Ana menü">
+            <a href="{% url 'target-list' %}">Hedefler</a>
+            <a href="{% url 'policy-list' %}">Politikalar</a>
+            <a href="{% url 'scenario-page' %}">Senaryolar</a>
+        </nav>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Oturumu kapat</button></form>
+        {% endif %}
+    </header>
+    <main>
+        {% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>
