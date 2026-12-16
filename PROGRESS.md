@@ -858,3 +858,17 @@ Devir: G057 T13 recovery failure ve T15 hızlı update/reorder senaryolarını e
 - T15 katalog akışı v1'i iki projeksiyona, v2 cache'i ve v3'ü iki projeksiyona gerçek sırayla dispatch eder; search v2 held kalırken search v3 gözlenir. Healthy run release edilen v2'yi sürüm kontrolüyle korur (`PASS`); faulty run yalnız son v2 dispatch'inde frozen `ignore_version_on_update` ile search'ü v2'ye geri düşürür (`FAIL`). Oracle senaryo etiketi veya ground truth kullanmadan normalize gözlem dizisini değerlendirir.
 - Testler ve kalite: gerçek reference HTTP/worker T13 + T15 healthy/faulty paketi 1/1; katalog/planlama 13/13; ilgili Ruff ve `git diff --check` başarılı. G054 tam regresyonu hız talimatına uygun olarak tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
 - Devir: G055 dış clean-clone kayıtları nedeniyle REVIEW kalır. G057 REVIEW; G058 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.
+
+### G057 inceleme onayı · 2026-12-16
+
+Kullanıcı G057 T13 recovery failure ve T15 healthy/faulty reorder geliştirmesini onayladı. G057 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `3b666eb75c63a6fa16fe36b8335069f7a27cd0da` olarak görev panosuna eklendi. G055, bağımsız clean-clone insan kayıtları tamamlanana kadar `REVIEW` olarak kalır.
+
+Devir: G058 dashboard UX, error state ve rapor kullanılabilirliğini mevcut template katmanında ele alır.
+
+## G058 — P1: Dashboard UX, error states ve rapor iyileştirmeleri
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- Koşu listesine sahipliği koruyan yürütme durumu ve ürün sonucu filtreleri eklendi. Geçersiz filtre açık hata mesajıyla yok sayılır; sayfa filtrelenmiş koşu sayısını ve execution-state sayaçlarını native `meter` ile gösterir. Yeni API, model veya frontend bağımlılığı eklenmedi.
+- Ortak shell'e klavyeyle erişilebilir ana içeriğe geç bağlantısı, görünür focus halkası ve canlı mesaj alanı eklendi. Koşu durum polling'i HTTP/ağ hatasını kullanıcıya açıkça bildirir ve tekrar denemeye devam eder; `ERROR` ile ürün sonucu ayrımı korunur. Timeline filtrelerine etiketli kontroller ile klavyeden kullanılabilen temizleme düğmesi eklendi. Var olan boş rapor/timeline/koşu mesajları korunur.
+- Testler ve kalite: dashboard run/view/evidence ilgili paketi 7/7; Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı; model, migration veya bağımlılık değişmedi.
+- Devir: G055 dış clean-clone kayıtları nedeniyle REVIEW kalır. G058 REVIEW; G059 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.

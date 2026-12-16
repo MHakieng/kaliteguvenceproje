@@ -3,5 +3,7 @@ body { margin: 0; } .site-header, main { max-width: 1080px; margin: auto; paddin
 .site-header { display: flex; gap: 1rem; align-items: center; } .site-header nav { display: flex; gap: .75rem; flex: 1; }
 .brand { font-weight: 700; } a { color: #124ea2; } table { width: 100%; border-collapse: collapse; margin: 1rem 0; background: white; }
 th, td { padding: .6rem; border: 1px solid #d7ddea; text-align: left; vertical-align: top; } form p { max-width: 44rem; }
-input, select, textarea, button { padding: .45rem; max-width: 100%; } textarea { width: 100%; } .cards { display: flex; gap: 1rem; } .cards a { background: white; padding: 1rem; border-radius: .35rem; }
-.messages { padding: 0; } .messages li { list-style: none; padding: .7rem; background: #e9f7ef; margin: .5rem 0; } .messages .error { background: #ffebee; }
+input, select, textarea, button { padding: .45rem; max-width: 100%; } textarea { width: 100%; } .cards, .summary-grid { display: flex; gap: 1rem; flex-wrap: wrap; } .cards a, .run-summary { background: white; padding: 1rem; border-radius: .35rem; }
+.messages { padding: 0; } .messages li, .alert { list-style: none; padding: .7rem; background: #e9f7ef; margin: .5rem 0; } .messages .error, .alert.error { background: #ffebee; color: #8b1d1d; } .filters { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; } .filters label, .summary-grid div { display: grid; gap: .3rem; } .summary-grid div { min-width: 8rem; } meter { width: 100%; }
+.skip-link { position: fixed; left: .5rem; top: .5rem; transform: translateY(-200%); background: #172033; color: white; padding: .6rem; z-index: 1; } .skip-link:focus { transform: translateY(0); } :focus-visible { outline: 3px solid #0b6cff; outline-offset: 2px; }
+@media (max-width: 640px) { .site-header { align-items: flex-start; flex-wrap: wrap; } .site-header nav { flex-basis: 100%; flex-wrap: wrap; } table { display: block; overflow-x: auto; } }

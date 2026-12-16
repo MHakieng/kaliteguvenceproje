@@ -66,6 +66,7 @@ def test_run_form_queues_and_detail_keeps_error_separate_from_verdict(run_page):
     content = detail.content.decode()
     assert "CONNECTION_ERROR" in content and "DELETE_PROPAGATION" in content
     assert "data-run-status-url" in content and "Ürün sonucu: <strong data-test-outcome>—" in content
+    assert 'aria-live="polite"' in content and "data-run-status-error" in content
     assert "FAIL" not in content
     assert run.test_outcome is None
 
@@ -81,3 +82,25 @@ def test_run_cancel_form_marks_queued_run_cancelled(run_page):
     assert cancelled.status_code == 302
     run.refresh_from_db()
     assert run.execution_state == ExecutionState.CANCELLED and run.test_outcome is None
+
+
+@pytest.mark.django_db
+def test_run_list_filters_and_accessible_summary_preserve_run_scope(run_page):
+    client, user, target, revision, scenario = run_page
+    _queue_from_form(client, target, revision, scenario)
+    completed = Run.objects.get(requested_by=user)
+    Run.objects.filter(pk=completed.pk).update(execution_state=ExecutionState.COMPLETED, test_outcome="FAIL")
+    _queue_from_form(client, target, revision, scenario)
+    queued = Run.objects.exclude(pk=completed.pk).get()
+
+    response = client.get("/runs/?state=COMPLETED&outcome=FAIL")
+    assert response.status_code == 200
+    assert list(response.context["runs"].values_list("pk", flat=True)) == [completed.pk]
+    content = response.content.decode()
+    assert "Koşu özeti" in content and 'aria-label="Koşu filtreleri"' in content
+    assert "Ana içeriğe geç" in content and 'id="main-content"' in content
+
+    invalid = client.get("/runs/?state=NOT_A_STATE")
+    assert invalid.status_code == 200
+    assert "Geçersiz yürütme filtresi yok sayıldı." in invalid.content.decode()
+    assert queued.pk in invalid.context["runs"].values_list("pk", flat=True)

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Count
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -107,9 +108,37 @@ class RunListView(LoginRequiredMixin, FormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["runs"] = TestRun.objects.filter(requested_by=self.request.user).select_related(
+        runs = TestRun.objects.filter(requested_by=self.request.user).select_related(
             "target", "scenario_revision__scenario", "policy_revision__policy",
-        ).order_by("-created_at")
+        )
+        selected_state = self.request.GET.get("state", "")
+        selected_outcome = self.request.GET.get("outcome", "")
+        errors = []
+        if selected_state:
+            if selected_state in ExecutionState.values:
+                runs = runs.filter(execution_state=selected_state)
+            else:
+                errors.append("Geçersiz yürütme filtresi yok sayıldı.")
+                selected_state = ""
+        outcome_values = tuple(value for value, _ in TestRun._meta.get_field("test_outcome").choices)
+        if selected_outcome:
+            if selected_outcome in outcome_values:
+                runs = runs.filter(test_outcome=selected_outcome)
+            else:
+                errors.append("Geçersiz ürün sonucu filtresi yok sayıldı.")
+                selected_outcome = ""
+        counts = {row["execution_state"]: row["count"] for row in runs.values("execution_state").annotate(count=Count("pk"))}
+        summary = tuple({"label": label, "count": counts.get(value, 0)} for value, label in ExecutionState.choices)
+        context.update({
+            "runs": runs.order_by("-created_at"),
+            "selected_state": selected_state,
+            "selected_outcome": selected_outcome,
+            "state_choices": ExecutionState.choices,
+            "outcome_choices": TestRun._meta.get_field("test_outcome").choices,
+            "run_summary": summary,
+            "run_total": sum(counts.values()),
+            "filter_error": " ".join(errors),
+        })
         return context
 
     def form_valid(self, form):

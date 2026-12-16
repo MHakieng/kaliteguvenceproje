@@ -4,11 +4,12 @@
 {% block extra_js %}<script src="{% static 'js/run_status.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>{{ run.scenario_revision.scenario.code }} koşusu</h1>
-<section id="run-status" data-run-status-url="{% url 'run-status' run.pk %}">
+<section id="run-status" data-run-status-url="{% url 'run-status' run.pk %}" aria-live="polite">
     <p>Yürütme durumu: <strong data-execution-state>{{ run.execution_state }}</strong></p>
     <p>Ürün sonucu: <strong data-test-outcome>{{ run.test_outcome|default:"—" }}</strong></p>
     <p>İlerleme: <span data-progress>{{ run.steps.count }}/{{ run.steps.count }}</span></p>
     <p data-terminal-reason>{% if run.terminal_reason %}Neden: {{ run.terminal_reason }}{% endif %}</p>
+    <p data-run-status-error role="status"></p>
 </section>
 {% if can_cancel %}<form method="post" action="{% url 'run-cancel-page' run.pk %}">{% csrf_token %}<button>Koşuyu iptal et</button></form>{% endif %}
 <p><a href="{% url 'timeline-page' run.pk %}">Zaman çizelgesi</a> · <a href="{% url 'report-page' run.pk %}">Rapor ve replay</a></p>
