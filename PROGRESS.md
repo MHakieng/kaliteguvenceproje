@@ -730,3 +730,18 @@ Devir: G048 TODO olarak başlatıldı. G048 yalnız healthy/faulty T08 imza akı
 - Üç run UUID'si farklıdır. Replay eski observation/verdict'i kopyalamaz; ayrı sentetik entity, event trace ve evidence artifact üretir. Her run için frozen sanitized report snapshot da oluşturulup run ilişkisi doğrulandı.
 - Testler ve kalite: gerçek T08 healthy/faulty/faulty-replay HTTP paketi 1/1; ilgili Ruff ve `git diff --check` başarılı. Tam regresyon tekrarlanmadı; migration veya bağımlılık değişikliği yok.
 - Devir: G048 REVIEW. G049 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.
+
+### G048 inceleme onayı · 2026-12-16
+
+Kullanıcı G048 T08 healthy/faulty/replay kabulünü onayladı. G048 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `35531b64f34f81fd44440352a89734b32469b743` olarak görev panosuna eklendi.
+
+Devir: G049 T14, T16 ve secondary hedefte unsupported capability kabulü için başlatıldı.
+
+## G049 — T14, T16 ve unsupported capability uçtan uca kabulü
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- T14'te gerçek delete teslimlerinden sonra yalnız search gözlemi `observation_connection_failure` test fixture'ıyla `UNAVAILABLE/UNKNOWN` olarak kaydedilir. Böylece erişilemeyen gözlem `ABSENT`e dönüşmez; mevcut R1 Oracle'ı gerçek gözlem kanıtından `INCONCLUSIVE` ve `REQUIRED_OBSERVATION_UNAVAILABLE` üretir. Oracle ve ground truth değişmedi.
+- T16, ikinci Django API'nin farklı member JSON mapping'i üzerinden gerçek HTTP create-delete-read koşusu olarak yürütülür. Ground truth'tan bağımsız okunan beklenen `DELETE_PROPAGATION PASS` ile run outcome doğrulandı; son gözlem `AVAILABLE/ABSENT` ve run-scoped evidence artifact kaydı oluştu.
+- Secondary hedefte T08 başlatma isteği capability planlamasında `422 SKIPPED_UNSUPPORTED_CAPABILITY` döndürür; `EVENT_HOLD` eksik capability olarak bildirilir, ürün `FAIL`i veya ek TestRun oluşmaz.
+- Testler ve kalite: gerçek reference T14 HTTP/worker paketi 1/1; gerçek secondary T16/unsupported-T08 HTTP paketi 1/1; scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model, migration veya bağımlılık değişikliği yok.
+- Devir: G049 REVIEW. G050 başlatılmadı; kullanıcı inceleme onayı bekleniyor.

@@ -1,17 +1,29 @@
+import json
 import os
 import subprocess
 import sys
+from io import StringIO
 from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
 
 import pytest
+from apps.executions.models import ExecutionState
+from apps.executions.models import TestRun as Run
+from apps.executions.services.run_service import queue_run
+from apps.policies.models import LifecyclePolicy
+from apps.policies.services.snapshot import create_revision
+from apps.scenarios.services.catalog import load_catalog, read_catalog
 from apps.targets.connection import registry
+from apps.targets.models import TargetCapabilitySnapshot
+from apps.targets.models import TestTarget as Target
 from common.adapters.base import Capability
 from common.adapters.registry import AdapterConfig
 from common.errors import DataJourneyError, ErrorCode
 from common.http import LocalHTTPClient
 from common.schemas import Availability, CorrelationId, DeliveryId, EntityState, RunId
+from django.core.management import call_command
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 SUT = Path(__file__).resolve().parents[3] / "sut_secondary"
@@ -101,3 +113,43 @@ def test_secondary_target_and_crud_over_real_http(secondary_origin, django_user_
         assert (absent.availability, absent.state, absent.entity_version) == (
             Availability.AVAILABLE, EntityState.ABSENT, None,
         )
+
+
+@pytest.mark.django_db
+def test_worker_runs_t16_and_rejects_unsupported_t08(secondary_origin, django_user_model):
+    owner = django_user_model.objects.create_user(username="t16-owner")
+    load_catalog()
+    target = Target.objects.create(
+        owner=owner, name="T16 secondary", kind="SECONDARY", mode="BLACK_BOX", base_url=secondary_origin,
+        adapter_key="secondary", last_health_status=Target.Health.HEALTHY, last_health_at=timezone.now(),
+    )
+    TargetCapabilitySnapshot.objects.create(
+        target=target, source=TargetCapabilitySnapshot.Source.MANUAL, is_valid=True,
+        capabilities_json={"capabilities": ["CREATE", "READ", "UPDATE", "DELETE"]},
+    )
+    definitions = {entry["definition"]["code"]: entry["definition"] for entry in read_catalog()}
+    policy = LifecyclePolicy.objects.create(created_by=owner, name="T16 lifecycle")
+    t16_revision = create_revision(policy.pk, definitions["T16"]["policy"])
+    run = queue_run(
+        requested_by=owner, target_id=target.pk, policy_revision_id=t16_revision.pk, scenario_code="T16",
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    run.refresh_from_db()
+
+    expected = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())["scenarios"]["T16"]["default"]
+    evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+    assert run.execution_state == ExecutionState.COMPLETED
+    assert evaluation.status == run.test_outcome == expected["statuses"][-1]
+    assert list(run.observations.values_list("availability", "state"))[-1] == (Availability.AVAILABLE, EntityState.ABSENT)
+    assert run.evidence_artifacts.exists()
+
+    t08_revision = create_revision(policy.pk, definitions["T08"]["policy"])
+    client = APIClient()
+    client.force_login(owner)
+    unsupported = client.post("/api/v1/runs/", {
+        "target_id": str(target.pk), "scenario_code": "T08", "policy_revision_id": t08_revision.pk,
+    }, format="json")
+    assert unsupported.status_code == 422
+    assert unsupported.json()["error"]["code"] == "SKIPPED_UNSUPPORTED_CAPABILITY"
+    assert "EVENT_HOLD" in unsupported.json()["error"]["details"]["missing_capabilities"]
+    assert Run.objects.count() == 1

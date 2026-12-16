@@ -14,9 +14,12 @@
     "steps": [
       {"action": "RESET"},
       {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t14@example.test"}},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "cache", "entity_version": 1},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "search", "entity_version": 1},
       {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
       {"action": "DELETE", "alias": "u"},
-      {"action": "WAIT_UNTIL", "condition": "SEARCH_DELETED", "timeout_ms": 3000, "poll_interval_ms": 50},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_DELETED", "consumer": "cache", "entity_version": 2},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_DELETED", "consumer": "search", "entity_version": 2},
       {"action": "OBSERVE", "components": ["search"]},
       {"action": "EVALUATE", "rules": ["DELETE_PROPAGATION"]},
       {"action": "CLEANUP"}
@@ -43,7 +46,7 @@
     "variants": {
       "faulty": {
         "fixture": "observation_connection_failure",
-        "step": 6
+        "step": 9
       }
     }
   }

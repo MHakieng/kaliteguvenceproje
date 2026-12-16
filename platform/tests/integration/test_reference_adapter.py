@@ -332,6 +332,26 @@ def test_catalog_t07_t09_t10_t12_execute_with_ground_truth(live_adapter, django_
 
 
 @pytest.mark.django_db
+def test_catalog_t14_records_unavailable_as_inconclusive(live_adapter, django_user_model):
+    definition = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T14")
+    expected = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())["scenarios"]["T14"]["faulty"]
+    run = _queue_reference_sequence(
+        django_user_model, live_adapter, definition, variant="faulty", username="e2e-t14",
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    run.refresh_from_db()
+
+    evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+    observation = run.steps.get(action="OBSERVE").observations.get()
+    assert run.execution_state == ExecutionState.COMPLETED
+    assert evaluation.status == run.test_outcome == expected["statuses"][-1]
+    assert evaluation.reason_code == "REQUIRED_OBSERVATION_UNAVAILABLE"
+    assert (observation.availability, observation.state) == (Availability.UNAVAILABLE, EntityState.UNKNOWN)
+    assert not (observation.availability == Availability.AVAILABLE and observation.state == EntityState.ABSENT)
+    assert run.event_traces.exists() and run.evidence_artifacts.exists()
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(("variant", "final_state", "version", "outcome"), [
     ("healthy", EntityState.DELETED, 3, "PASS"),
     ("faulty", EntityState.ACTIVE, 2, "FAIL"),

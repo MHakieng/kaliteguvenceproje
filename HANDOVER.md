@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G047 onaylandı. G048 — T08 healthy/faulty/replay imza kabul akışı inceleme sırasındadır; G049'a geçmeden önce G048 inceleme onayı gerekir.
+- G001–G048 onaylandı. G049 — T14/T16 ve secondary unsupported capability kabul akışı inceleme sırasındadır; G050'ye geçmeden önce G049 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
@@ -80,7 +80,7 @@ Windows geçici klasörü erişimi kısıtlıysa platform pytest çağrısına `
 ## Devralırken dikkat edilecekler
 
 - Katalog `scenario_catalog/` altında 12 P0 ve 4 P1 senaryosunu içerir. Beklenen sonuçlar `docs/experiments/ground_truth.json` dosyasında bağımsız tutulur. Yükleyici, değişmeyen tanıma tekrar revizyon açmaz.
-- Worker; temel CRUD, kontrollü fault/dispatch, monotonic polling ve koşuya özel cleanup çalıştırır. T08 sağlıklı ve kusurlu sıraları gerçek referans HTTP gözlemleriyle doğrulandı. `EVALUATE` ve ürün kararları G036 ve sonraki görevlerde bağlanacak. T11 kusurlu duplicate ve T14 gözlem kesintisi fixture bağlantıları, tam katalog E2E kabulü, replay, raporlar ve dashboard bekliyor.
+- Worker; temel CRUD, kontrollü fault/dispatch, monotonic polling ve koşuya özel cleanup çalıştırır. T08 sağlıklı ve kusurlu sıraları gerçek referans HTTP gözlemleriyle doğrulandı. `EVALUATE` ve ürün kararları G036–G041'de bağlandı. T14 erişilemeyen search gözlemi `UNAVAILABLE/UNKNOWN` olarak korunur ve R1 `INCONCLUSIVE` üretir; T16 secondary black-box create-delete-read ile doğrulandı. G049 incelemededir; dashboard, ölçüm ve tam katalog/P0 regresyonu sonraki görevlerdedir.
 - `execution_state` işleyişi, `test_outcome` ürün kararını gösterir. Cleanup hata ayrıntısı ayrıdır. Referans olay izi reset öncesinde `cleanup_result.event_trace` altında korunur. G042 bu izi kanıt tabakasına bağlayabilir. Black-box cleanup yalnız CREATE yanıtında kaydedilen kimlikleri kullanır. Belirsiz CREATE ve doğrulanamayan cleanup hedefi bloke eder. Gözlemler ve adım kayıtları korunur.
 - [TASKS.md](TASKS.md) görev durumlarının kaynağıdır. İnceleme sonrası DONE, geliştirme tesliminde REVIEW kullanın. [PROGRESS.md](PROGRESS.md) dosyasına kararları, çalıştırılan komutları, gerçek sonuçları ve devri ekleyin. G036–G061 yeni ekip üyesine aittir.
 

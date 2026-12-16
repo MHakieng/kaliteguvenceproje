@@ -1,9 +1,12 @@
 from dataclasses import asdict, dataclass, field
 
+from common.clocks import elapsed_ms, monotonic_now_ns, utc_now
 from common.errors import DataJourneyError, ErrorCode
 from common.schemas import (
+    Availability,
     CorrelationId,
     EntityRef,
+    EntityState,
     NormalizedObservation,
     RunId,
 )
@@ -38,6 +41,8 @@ def unsupported_reason(action: str, params: dict) -> str:
         ):
             return "STEP_NOT_IMPLEMENTED"
         return ""
+    if action == "OBSERVE" and params.get("fixture") == "observation_connection_failure":
+        return ""
     if action not in _SUPPORTED or "fixture" in params:
         return "STEP_NOT_IMPLEMENTED"
     return ""
@@ -60,6 +65,18 @@ def execute_step(
     entity = aliases[alias]
     if action in {"READ", "OBSERVE"}:
         components = ("primary",) if action == "READ" else params["components"]
+        if params.get("fixture") == "observation_connection_failure":
+            observations = [
+                NormalizedObservation(
+                    run_id, entity.entity_id, component, utc_now(),
+                    elapsed_ms(run_started_ns, monotonic_now_ns()), Availability.UNAVAILABLE, EntityState.UNKNOWN,
+                )
+                for component in components
+            ]
+            return StepResult(
+                {"observations": len(observations), "fixture": "observation_connection_failure"},
+                observations,
+            )
         observations, error = capture_observations(
             adapter, entity, components, run_id, read=action == "READ" or not instrumented,
             run_started_ns=run_started_ns, deadline=deadline,
