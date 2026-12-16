@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Zaman çizelgesi | DataJourney{% endblock %}
+{% block extra_js %}<script src="{% static 'js/timeline.js' %}" defer></script>{% endblock %}
+{% block content %}
+<h1>{{ run.scenario_revision.scenario.code }} zaman çizelgesi</h1>
+<p>Bu sıra kayıtlı kanıtlara dayanır; kesin kök neden iddiası değildir.</p>
+<label>Olay türü <select data-timeline-kind><option value="">Tümü</option>{% for kind in kinds %}<option value="{{ kind }}">{{ kind }}</option>{% endfor %}</select></label>
+<label>Delivery kimliği <input type="search" data-timeline-delivery></label>
+<table><thead><tr><th>Zaman</th><th>Tür</th><th>Delivery</th><th>Kanıt</th></tr></thead><tbody>
+{% for entry in timeline.entries %}<tr data-timeline-entry data-kind="{{ entry.kind }}" data-delivery="{{ entry.details.delivery_id|default:'' }}"><td>{{ entry.at_utc }}</td><td>{{ entry.kind }}</td><td>{{ entry.details.delivery_id|default:"—" }}</td><td>{% if entry.evidence_uri %}{{ entry.evidence_uri }}{% else %}Eksik kanıt referansı{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">Kayıtlı timeline olayı yok.</td></tr>{% endfor %}</tbody></table>
+<h2>Beklenen ve gözlenen kural sonuçları</h2>
+<table><thead><tr><th>Kural</th><th>Verdict</th><th>Sınıflandırma</th><th>İddia sınırı</th></tr></thead><tbody>
+{% for conclusion in timeline.conclusions %}<tr><td>{{ conclusion.rule_code }}</td><td>{{ conclusion.status }} / {{ conclusion.reason_code }}</td><td>{{ conclusion.classification }}</td><td>{{ conclusion.claim }}</td></tr>
+{% empty %}<tr><td colspan="4">Kural değerlendirmesi yok; eksik veri gizlenmez.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

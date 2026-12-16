@@ -6,6 +6,9 @@ from django.urls import reverse
 from django.views.generic import FormView, TemplateView
 from rest_framework.exceptions import APIException
 
+from apps.evidence.services.export import ReportNotReady, create_report_snapshot
+from apps.evidence.services.replay import ReplayNotReady, queue_replay
+from apps.evidence.services.timeline import build_timeline
 from apps.executions.models import ExecutionState, TestRun
 from apps.executions.services.recovery import request_cancel
 from apps.executions.services.run_service import queue_run
@@ -152,3 +155,46 @@ class RunCancelPageView(LoginRequiredMixin, TemplateView):
         except APIException as exc:
             messages.error(request, str(exc.detail))
         return redirect("run-detail", pk=pk)
+
+
+class RunTimelinePageView(LoginRequiredMixin, TemplateView):
+    template_name = "evidence/timeline.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        run = get_object_or_404(TestRun, pk=self.kwargs["pk"], requested_by=self.request.user)
+        timeline = build_timeline(run)
+        context.update({
+            "run": run,
+            "timeline": timeline,
+            "kinds": sorted({entry["kind"] for entry in timeline["entries"]}),
+        })
+        return context
+
+
+class RunReportPageView(LoginRequiredMixin, TemplateView):
+    template_name = "evidence/report_page.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        run = get_object_or_404(TestRun, pk=self.kwargs["pk"], requested_by=self.request.user)
+        try:
+            snapshot = create_report_snapshot(run.pk)
+        except ReportNotReady:
+            context["report_error"] = "Rapor yalnız terminal durumdaki koşular için hazırdır."
+        else:
+            context["report"] = snapshot.summary_json
+        context["run"] = run
+        return context
+
+
+class RunReplayPageView(LoginRequiredMixin, TemplateView):
+    def post(self, request, pk):
+        source = get_object_or_404(TestRun, pk=pk, requested_by=request.user)
+        try:
+            replay = queue_replay(source.pk, request.user).new_run
+        except ReplayNotReady as exc:
+            messages.error(request, str(exc))
+            return redirect("report-page", pk=source.pk)
+        messages.success(request, "Replay için yeni koşu kuyruğa alındı.")
+        return redirect("run-detail", pk=replay.pk)

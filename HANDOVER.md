@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G050 onaylandı. G051 — Django Templates run başlatma, durum polling ve sonuç ekranı inceleme sırasındadır; G052'ye geçmeden önce G051 inceleme onayı gerekir.
+- G001–G051 onaylandı. G052 — Django Templates timeline, report ve replay ekranları inceleme sırasındadır; G053'e geçmeden önce G052 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
@@ -90,4 +90,4 @@ Windows geçici klasörü erişimi kısıtlıysa platform pytest çağrısına `
 - [Ana Kapsam V4](docs/product/DataJourney_Proje_Ana_Kapsam_Master_V4.pdf) ürün kapsamı, T01–T16 ve kabul ölçütleri.
 - [Nihai Kapsam V3.1](docs/product/DataJourney_Nihai_Kapsam_Raporu_V3_1.pdf) önceki kapsam ve kararların bağlamı.
 
-G036–G041 Oracle çekirdeği, R1–R5 ve karar kaydı. G042–G045 kanıt, timeline, rapor ve replay. G046–G049 senaryo kabulü. G050 temel template shell/hedef/politika/senaryo ekranlarını, G051 run başlatma/durum/sonuç ekranlarını sağlar; G052–G055 evidence UI, ölçüm, regresyon ve teslimdir. G056–G059 P1 iyileştirmeleri. G060–G061 P2 seçenekleri.
+G036–G041 Oracle çekirdeği, R1–R5 ve karar kaydı. G042–G045 kanıt, timeline, rapor ve replay. G046–G049 senaryo kabulü. G050 temel template shell/hedef/politika/senaryo, G051 run başlatma/durum/sonuç, G052 timeline/report/replay ekranlarını sağlar; G053–G055 ölçüm, regresyon ve teslimdir. G056–G059 P1 iyileştirmeleri. G060–G061 P2 seçenekleri.

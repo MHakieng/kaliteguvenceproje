@@ -775,3 +775,18 @@ Devir: G051 mevcut Django Template shell üzerinde run başlatma, durum, sonuç 
 - `/runs/<uuid>/cancel/` mevcut güvenli `request_cancel` servisini kullanır. Template `ERROR` ile boş/ayrı product outcome'u korur; ERROR doğrudan FAIL olarak gösterilmez.
 - Testler ve kalite: run form/detail/ERROR ayrımı/cancel paketi 2/2; G050 dashboard ve auth/CSRF testleriyle ilgili paket 7/7; Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
 - Devir: G051 REVIEW. G052 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G051 inceleme onayı · 2026-12-16
+
+Kullanıcı G051 run başlatma, polling, sonuç ve cancel ekranlarını onayladı. G051 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `a4ef12182b1fcdaacd18c3d3e38c21328600f1bb` olarak görev panosuna eklendi.
+
+Devir: G052 timeline, frozen report indirme ve replay ekranlarını mevcut evidence servisleri üzerinde ele alır.
+
+## G052 — Timeline/rapor/replay ekranları ve indirme akışı
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `/runs/<uuid>/timeline/` mevcut evidence timeline görünümünü event türü ve delivery kimliği filtreleriyle sunar. T08 olay/delivery sırası, kanıt referansı ve Oracle sonucu görünür; sayfa açıkça gözlemsel kanıt sunduğunu, kesin kök neden çıkarmadığını belirtir.
+- `/reports/<uuid>/` yalnız mevcut frozen, sanitize `ReportSnapshot` üzerinden JSON ve HTML indirme bağlantıları sunar. Kural verdict'lerinin expected/observed alanları gösterilir; report hazır değilse veya ilgili kayıt yoksa kullanıcıya gizlemek yerine açıklanır.
+- Replay butonu mevcut `queue_replay` servisini çağırır ve eski kanıtı kopyalamadan ayrı `QUEUED` run ayrıntısına yönlendirir. Yeni frontend bağımlılığı, Oracle veya evidence modeli eklenmedi.
+- Testler ve kalite: timeline/report/replay UI paketi 2/2; G050–G051 dashboard/auth testleriyle ilgili paket 9/9; Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
+- Devir: G052 REVIEW. G053 başlatılmadı; kullanıcı inceleme onayı bekleniyor.

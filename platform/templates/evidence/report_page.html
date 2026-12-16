@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Rapor | DataJourney{% endblock %}
+{% block content %}
+<h1>Koşu raporu</h1>
+{% if report_error %}<p class="error">{{ report_error }}</p>{% else %}
+<p>Rapor dondurulmuş ve sanitize edilmiş snapshot'tan sunulur.</p>
+<p><a href="{% url 'run-report' run.pk %}?format=json" download>JSON indir</a> · <a href="{% url 'run-report' run.pk %}?format=html" download>HTML indir</a></p>
+<p>Yürütme: {{ report.run.execution_state }} · Ürün sonucu: {{ report.run.test_outcome|default:"—" }}</p>
+<h2>Beklenen - gözlenen değerlendirme</h2>
+<table><thead><tr><th>Kural</th><th>Verdict</th><th>Beklenen</th><th>Gözlenen</th></tr></thead><tbody>
+{% for evaluation in report.rule_evaluations %}<tr><td>{{ evaluation.rule_code }}</td><td>{{ evaluation.status }} / {{ evaluation.reason_code }}</td><td>{{ evaluation.expected }}</td><td>{{ evaluation.observed }}</td></tr>
+{% empty %}<tr><td colspan="4">Kural değerlendirmesi kaydedilmedi; bu veri gizlenmez.</td></tr>{% endfor %}</tbody></table>
+<form method="post" action="{% url 'run-replay-page' run.pk %}">{% csrf_token %}<button>Yeni replay koşusu başlat</button></form>
+{% endif %}
+{% endblock %}
