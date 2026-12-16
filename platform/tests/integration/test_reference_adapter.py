@@ -373,6 +373,71 @@ def test_catalog_t06_and_t11_execute_with_ground_truth(live_adapter, django_user
 
 
 @pytest.mark.django_db
+def test_catalog_t13_and_t15_execute_with_ground_truth(live_adapter, django_user_model):
+    catalog = {entry["definition"]["code"]: entry["definition"] for entry in read_catalog()}
+    ground_truth = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())
+    run_ids = []
+
+    t13 = _queue_reference_sequence(django_user_model, live_adapter, catalog["T13"], username="e2e-t13")
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    t13.refresh_from_db()
+    expected_t13 = ground_truth["scenarios"]["T13"]["default"]
+    evaluation = t13.rule_evaluations.get(rule_code=expected_t13["rule"])
+    run_ids.append(str(t13.pk))
+    assert t13.execution_state == ExecutionState.COMPLETED
+    assert evaluation.status == t13.test_outcome == expected_t13["statuses"][-1]
+    assert [step.output_snapshot["evaluations"][0]["status"] for step in t13.steps.filter(action="EVALUATE")] == expected_t13["statuses"]
+    assert t13.fault_actions.get(request_json__action="SET_FAILURE").status == FaultAction.Status.APPLIED
+    assert t13.fault_actions.get(request_json__action="RESTORE_PROCESSING").status == FaultAction.Status.RELEASED
+    assert t13.fault_actions.get(request_json__action="DROP_DELIVERY").ack_json["state"] == "DROPPED"
+
+    healthy = _queue_reference_sequence(
+        django_user_model, live_adapter, catalog["T15"], variant="healthy", username="e2e-t15-healthy",
+    )
+    for variant, run in (("healthy", healthy),):
+        call_command("run_test_worker", "--once", stdout=StringIO())
+        run.refresh_from_db()
+        expected = ground_truth["scenarios"]["T15"][variant]
+        evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+        run_ids.append(str(run.pk))
+
+        assert run.execution_state == ExecutionState.COMPLETED
+        assert evaluation.status == run.test_outcome == expected["statuses"][-1]
+        before, after = run.steps.filter(action="OBSERVE")
+        assert before.observations.get(component="search").entity_version == 3
+        assert after.observations.get(component="search").entity_version == (3 if variant == "healthy" else 2)
+        late_dispatch = next(
+            action for action in run.fault_actions.filter(request_json__action="DISPATCH")
+            if action.request_json["entity_version"] == 2 and action.ack_json["consumer"] == "search"
+        )
+        assert late_dispatch.request_json.get("variant") == ("ignore_version_on_update" if variant == "faulty" else None)
+        assert run.event_traces.exists() and run.evidence_artifacts.exists()
+
+    faulty = queue_run(
+        requested_by=healthy.requested_by, target_id=healthy.target_id,
+        policy_revision_id=healthy.policy_revision_id, scenario_code="T15", variant="faulty",
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    faulty.refresh_from_db()
+    expected = ground_truth["scenarios"]["T15"]["faulty"]
+    evaluation = faulty.rule_evaluations.get(rule_code=expected["rule"])
+    run_ids.append(str(faulty.pk))
+    assert faulty.execution_state == ExecutionState.COMPLETED
+    assert evaluation.status == faulty.test_outcome == expected["statuses"][-1]
+    before, after = faulty.steps.filter(action="OBSERVE")
+    assert before.observations.get(component="search").entity_version == 3
+    assert after.observations.get(component="search").entity_version == 2
+    late_dispatch = next(
+        action for action in faulty.fault_actions.filter(request_json__action="DISPATCH")
+        if action.request_json["entity_version"] == 2 and action.ack_json["consumer"] == "search"
+    )
+    assert late_dispatch.request_json.get("variant") == "ignore_version_on_update"
+    assert faulty.event_traces.exists() and faulty.evidence_artifacts.exists()
+
+    assert len(set(run_ids)) == 3
+
+
+@pytest.mark.django_db
 def test_catalog_t14_records_unavailable_as_inconclusive(live_adapter, django_user_model):
     definition = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T14")
     expected = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())["scenarios"]["T14"]["faulty"]
