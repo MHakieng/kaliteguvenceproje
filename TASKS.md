@@ -134,8 +134,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G049](#g049) | T14, T16 ve unsupported capability uçtan uca kabulü | P0 | G017, G022, G026, G027, G032, G034, G041, G042 | Motor | `DONE` | main / b668ae8de17330981cb66beb37aa74b7b2e64109 |
 | [G050](#g050) | Django Templates: temel shell, hedef/politika/senaryo ekranları | P0 | G018, G019, G024, G027, G028 | Platform | `DONE` | main / 535c79705f9c7ec9b949022267ef0bc1297b195e |
 | [G051](#g051) | Django Templates: run başlatma, durum polling ve sonuç ekranı | P0 | G030, G035, G041, G050 | Platform | `DONE` | main / a4ef12182b1fcdaacd18c3d3e38c21328600f1bb |
-| [G052](#g052) | Timeline/rapor/replay ekranları ve indirme akışı | P0 | G043, G044, G045, G051 | Platform | `REVIEW` | main |
-| [G053](#g053) | Deney baseline A/B, ground truth ve ölçüm raporu | P0 | G046, G047, G048, G049 | Motor | `TODO` | — |
+| [G052](#g052) | Timeline/rapor/replay ekranları ve indirme akışı | P0 | G043, G044, G045, G051 | Platform | `DONE` | main / 1f26e63a461fc0cf79d9540f9f35830f5837f928 |
+| [G053](#g053) | Deney baseline A/B, ground truth ve ölçüm raporu | P0 | G046, G047, G048, G049 | Motor | `REVIEW` | main |
 | [G054](#g054) | P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısı | P0 | G004, G018, G046, G047, G048, G049, G050, G051, G052, G053 | Ortak | `TODO` | — |
 | [G055](#g055) | Repo teslimi, dokümantasyon ve ekip devir kontrolü | P0 | G054 | Ortak | `TODO` | — |
 | [G056](#g056) | P1: T06 ve T11 ek senaryo çiftleri | P1 | G054 | Motor | `TODO` | — |
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G053 | TODO → IN_PROGRESS → REVIEW | main | Gerçek ORM run UUID bağlı deney/CSV paketi 1/1; ölçüm betiği yardım çağrısı, Ruff ve diff geçti. | G053 inceleme onayı; G054 başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G052 | REVIEW → DONE | main / 1f26e63 | Timeline, frozen report indirme ve yeni-run replay ekranları onaylandı. | G053 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G052 | TODO → IN_PROGRESS → REVIEW | main | Timeline/report/replay UI paketi 2/2; ilgili dashboard/auth paketi 9/9; Ruff ve diff geçti. | G052 inceleme onayı; G053 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G051 | REVIEW → DONE | main / a4ef121 | Run form, polling, verdict ve cancel ekranları onaylandı. | G052 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G051 | TODO → IN_PROGRESS → REVIEW | main | Run form/detail/cancel hedef paketi 2/2; ilgili dashboard/auth paketi 7/7; Ruff ve diff geçti. | G051 inceleme onayı; G052 başlatılmadı. |

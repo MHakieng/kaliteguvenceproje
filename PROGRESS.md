@@ -790,3 +790,18 @@ Devir: G052 timeline, frozen report indirme ve replay ekranlarını mevcut evide
 - Replay butonu mevcut `queue_replay` servisini çağırır ve eski kanıtı kopyalamadan ayrı `QUEUED` run ayrıntısına yönlendirir. Yeni frontend bağımlılığı, Oracle veya evidence modeli eklenmedi.
 - Testler ve kalite: timeline/report/replay UI paketi 2/2; G050–G051 dashboard/auth testleriyle ilgili paket 9/9; Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
 - Devir: G052 REVIEW. G053 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G052 inceleme onayı · 2026-12-16
+
+Kullanıcı G052 timeline, frozen report indirme ve replay ekranlarını onayladı. G052 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `1f26e63a461fc0cf79d9540f9f35830f5837f928` olarak görev panosuna eklendi.
+
+Devir: G053 yalnız gerçek run kayıtları üzerinden baseline A/B, DataJourney ve ground-truth ölçümlerini ele alır.
+
+## G053 — Deney baseline A/B, ground truth ve ölçüm raporu
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- `evaluations.services.experiments` aynı terminal `TestRun` için üç satır üretir: DELETE sonrası ilk gözlem Baseline A, son gözlem Baseline B ve kaydedilmiş ground-truth-rule `RuleEvaluation` sonucu DataJourney. Baseline için DELETE sonrası gözlem yoksa `SKIPPED`, erişilemeyen gözlem varsa `INCONCLUSIVE` saklanır.
+- Ground truth yalnız `docs/experiments/ground_truth.json`dan okunur; Oracle verdict'i, senaryo adı veya healthy/faulty etiketi ground-truth üretmek için kullanılmaz. `FAIL/PASS` etiketlerinde TP/FP/FN/TN hesaplanır; `INCONCLUSIVE` ve `SKIPPED` ayrı sayılır, hiçbir sınıfa zorlanmaz.
+- `scripts/measure_experiments.py`, yalnız açıkça verilen gerçek terminal `--run-id` değerlerini kabul eder ve `docs/experiments/results.csv` ile `summary.md` üretir. Başlangıç CSV'si yalnız şemadır; commit'e uydurma run UUID, oran veya metrik yazılmadı. `protocol.md` aynı case seti ve yöntem sınırını belgeler.
+- Testler ve kalite: gerçek ORM `TestRun` UUID'sine üç yöntem satırını bağlayan, TP ve INCONCLUSIVE ayrımını kontrol eden deney paketi 1/1; ölçüm betiği `--help`, ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
+- Devir: G053 REVIEW. G054 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
