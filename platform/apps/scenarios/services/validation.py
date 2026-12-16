@@ -37,7 +37,7 @@ _ACTION_FIELDS["DISPATCH"] = (("event_type", "consumer"), ("alias", "entity_vers
 _VARIANT_ACTIONS = {
     "stale_update_after_delete": {"RELEASE_DELIVERY", "DISPATCH"},
     "ignore_version_on_update": {"RELEASE_DELIVERY", "DISPATCH"},
-    "non_idempotent_duplicate": {"DUPLICATE_DELIVERY"},
+    "non_idempotent_duplicate": {"DISPATCH"},
     "observation_connection_failure": {"OBSERVE"},
 }
 _INTEGER_FIELDS = {"entity_version": 1, "hold_ms": 0, "window_ms": 0, "timeout_ms": 0, "poll_interval_ms": 1}

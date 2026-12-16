@@ -16,7 +16,7 @@ _KINDS = {
     "SET_FAILURE": FaultAction.Kind.TEMPORARY_FAILURE,
     "RESTORE_PROCESSING": FaultAction.Kind.TEMPORARY_FAILURE,
 }
-DISPATCH_VARIANTS = {"stale_update_after_delete", "ignore_version_on_update"}
+DISPATCH_VARIANTS = {"stale_update_after_delete", "ignore_version_on_update", "non_idempotent_duplicate"}
 _EXPECTED_STATES = {
     "HOLD_DELIVERY": DeliveryState.HELD,
     "RELEASE_DELIVERY": DeliveryState.PENDING,

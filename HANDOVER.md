@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G054 onaylandı. G055 — repo teslimi, dokümantasyon ve ekip devir kontrolü inceleme sırasındadır; G056'ya geçmeden önce G055 inceleme onayı gerekir.
+- G001–G054 onaylandı. G055, iki bağımsız clean-clone insan kaydı için REVIEW'de kalır. G056 — T06/T11 P1 senaryo çiftleri inceleme sırasındadır; G057'ye geçmeden önce G056 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
@@ -80,7 +80,7 @@ Windows geçici klasörü erişimi kısıtlıysa platform pytest çağrısına `
 ## Devralırken dikkat edilecekler
 
 - Katalog `scenario_catalog/` altında 12 P0 ve 4 P1 senaryosunu içerir. Beklenen sonuçlar `docs/experiments/ground_truth.json` dosyasında bağımsız tutulur. Yükleyici, değişmeyen tanıma tekrar revizyon açmaz.
-- Worker; temel CRUD, kontrollü fault/dispatch, monotonic polling ve koşuya özel cleanup çalıştırır. T08 sağlıklı ve kusurlu sıraları gerçek referans HTTP gözlemleriyle doğrulandı. `EVALUATE` ve ürün kararları G036–G041'de bağlandı. T14 erişilemeyen search gözlemi `UNAVAILABLE/UNKNOWN` olarak korunur ve R1 `INCONCLUSIVE` üretir; T16 secondary black-box create-delete-read ile doğrulandı. G050–G054 tamamlandı; G055 teslim/devir incelemesindedir. İki bağımsız clean-clone kaydı release checklist'te dış doğrulama olarak bekler.
+- Worker; temel CRUD, kontrollü fault/dispatch, monotonic polling ve koşuya özel cleanup çalıştırır. T08 sağlıklı ve kusurlu sıraları gerçek referans HTTP gözlemleriyle doğrulandı. `EVALUATE` ve ürün kararları G036–G041'de bağlandı. T14 erişilemeyen search gözlemi `UNAVAILABLE/UNKNOWN` olarak korunur ve R1 `INCONCLUSIVE` üretir; T16 secondary black-box create-delete-read ile doğrulandı. G056 T06 cache deadline ve T11 run-scoped non-idempotent duplicate akışlarını gerçek reference HTTP/worker testinde bağladı. G055 için iki bağımsız clean-clone kaydı release checklist'te dış doğrulama olarak bekler.
 - `execution_state` işleyişi, `test_outcome` ürün kararını gösterir. Cleanup hata ayrıntısı ayrıdır. Referans olay izi reset öncesinde `cleanup_result.event_trace` altında korunur. G042 bu izi kanıt tabakasına bağlayabilir. Black-box cleanup yalnız CREATE yanıtında kaydedilen kimlikleri kullanır. Belirsiz CREATE ve doğrulanamayan cleanup hedefi bloke eder. Gözlemler ve adım kayıtları korunur.
 - [TASKS.md](TASKS.md) görev durumlarının kaynağıdır. İnceleme sonrası DONE, geliştirme tesliminde REVIEW kullanın. [PROGRESS.md](PROGRESS.md) dosyasına kararları, çalıştırılan komutları, gerçek sonuçları ve devri ekleyin. G036–G061 yeni ekip üyesine aittir.
 
@@ -90,4 +90,4 @@ Windows geçici klasörü erişimi kısıtlıysa platform pytest çağrısına `
 - [Ana Kapsam V4](docs/product/DataJourney_Proje_Ana_Kapsam_Master_V4.pdf) ürün kapsamı, T01–T16 ve kabul ölçütleri.
 - [Nihai Kapsam V3.1](docs/product/DataJourney_Nihai_Kapsam_Raporu_V3_1.pdf) önceki kapsam ve kararların bağlamı.
 
-G036–G041 Oracle çekirdeği, R1–R5 ve karar kaydı. G042–G045 kanıt, timeline, rapor ve replay. G046–G049 senaryo kabulü. G050 temel template shell/hedef/politika/senaryo, G051 run başlatma/durum/sonuç, G052 timeline/report/replay ekranlarını sağlar. G053 gerçek run tabanlı ölçüm altyapısını, G054 tam P0 regresyon/smoke kapısını, G055 teslim/devir belgelerini sağlar. G056–G059 P1 iyileştirmeleri. G060–G061 P2 seçenekleri.
+G036–G041 Oracle çekirdeği, R1–R5 ve karar kaydı. G042–G045 kanıt, timeline, rapor ve replay. G046–G049 senaryo kabulü. G050 temel template shell/hedef/politika/senaryo, G051 run başlatma/durum/sonuç, G052 timeline/report/replay ekranlarını sağlar. G053 gerçek run tabanlı ölçüm altyapısını, G054 tam P0 regresyon/smoke kapısını, G055 teslim/devir belgelerini, G056 T06/T11 P1 gerçek senaryo çiftlerini sağlar. G057–G059 kalan P1 iyileştirmeleri. G060–G061 P2 seçenekleri.

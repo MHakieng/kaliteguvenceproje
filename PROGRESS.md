@@ -835,3 +835,12 @@ Devir: G055 repo teslimi, dokümantasyon ve ekip devir kontrolünü ele alır.
 - G054 tam regresyonu hız talimatına uygun olarak tekrar çalıştırılmadı. G055 dokümantasyon/teslim görevi olduğu için yalnız dosya varlığı, Markdown whitespace ve Git izleme kontrolleri çalıştırıldı.
 - Açık dış doğrulama: G055 kabul kriterindeki iki bağımsız ekip üyesi clean-clone incelemesi teknik olarak burada taklit edilmedi; `docs/release_checklist.md` içinde imza/kayıt için açık bırakıldı. P0 kod blocker'ı yoktur, ancak bu iki insan incelemesi G055'in DONE onayından önce tamamlanmalıdır.
 - Devir: G055 REVIEW. G056 başlatılmadı; kullanıcı inceleme onayı ve iki bağımsız clean-clone kaydı bekleniyor.
+
+## G056 — P1: T06 ve T11 ek senaryo çiftleri
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- T06 katalog akışı, gerçek create teslimlerini iki projeksiyona dispatch eder; cache v2 teslimi hold altında kalırken search v2 teslim edilir. İlk değerlendirme `PENDING`, deadline sonrası cache v1 kanıtıyla ikinci değerlendirme `FAIL` olur. Release ve cache dispatch cleanup öncesi kayda alınır.
+- T11 katalog akışı v1/v2/v3 teslimlerini gerçek cache/search projeksiyonlarına dispatch eder. Kusurlu varyant yalnız duplicate v2 search tesliminin dispatch'ine `non_idempotent_duplicate` fixture'ını dondurur. Bu fixture sadece local, run-scoped consumer varyantı olarak v3 sonrasındaki duplicate v2'yi işler; Oracle gerçek normalize gözlemlerden `NO_STALE_OVERWRITE FAIL` üretir. Ground truth Oracle girdisi değildir; yalnız bağımsız test beklentisidir.
+- `non_idempotent_duplicate` consumer varyantı capability discovery ile açıkça ilan edildi; planlama/worker yalnız `DISPATCH` adımında bu fixture'ı kabul eder. T11 duplicate ACK'i, seçilen duplicate delivery kimliği, fixture adı, final search v2 gözlemi, event trace ve evidence artifact'i hedefli testte doğrulandı.
+- Testler ve kalite: gerçek reference HTTP/worker T06+T11 paketi 1/1; katalog/planlama paketi 13/13; reference consumer paketi 6/6; ilgili Ruff ve `git diff --check` başarılı. G054'teki tam regresyon hız talimatına uygun olarak tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
+- Devir: G055 insan clean-clone kayıtları beklediği için REVIEW kalır. G056 REVIEW; G057 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.

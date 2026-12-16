@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from apps.accounts.services.profile_service import (
     create_profile,
@@ -6,6 +8,7 @@ from apps.accounts.services.profile_service import (
 )
 from apps.outbox.models import Consumer, DeliveryState, EventDelivery
 from apps.outbox.services.consumers import apply_delivery
+from apps.outbox.services.variants import ConsumerVariant
 from apps.projections.models import CacheProfile, ProjectionState, SearchProfile
 
 pytestmark = pytest.mark.django_db(databases=["default", "cache_db", "search_db"])
@@ -83,3 +86,24 @@ def test_same_event_in_another_delivery_and_stale_create_are_noops(lifecycle):
     assert SearchProfile.objects.count() == 1
     row = SearchProfile.objects.get(pk=lifecycle)
     assert (row.display_name, row.entity_version, row.updated_at) == ("After", 2, original.updated_at)
+
+
+def test_non_idempotent_duplicate_fixture_regresses_only_the_selected_duplicate(settings):
+    settings.LOCAL_TEST_MODE = True
+    run_id = uuid4()
+    profile = create_profile(display_name="Before", email_fake="duplicate@example.test", run_id=run_id)
+    update_profile(profile.pk, display_name="After", run_id=run_id)
+    update = EventDelivery.objects.get(
+        event__entity_id=profile.pk, event__entity_version=2, consumer=Consumer.SEARCH
+    )
+    assert apply_delivery(update)
+    update_profile(profile.pk, display_name="Newest", run_id=run_id)
+    newest = EventDelivery.objects.get(
+        event__entity_id=profile.pk, event__entity_version=3, consumer=Consumer.SEARCH
+    )
+    assert apply_delivery(newest)
+    duplicate = EventDelivery.objects.create(event=update.event, consumer=Consumer.SEARCH)
+
+    assert apply_delivery(duplicate, variant=ConsumerVariant.NON_IDEMPOTENT_DUPLICATE)
+    row = SearchProfile.objects.get(pk=profile.pk)
+    assert (row.display_name, row.entity_version, row.state) == ("After", 2, ProjectionState.ACTIVE)

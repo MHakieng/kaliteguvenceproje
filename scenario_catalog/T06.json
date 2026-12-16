@@ -17,15 +17,19 @@
     "steps": [
       {"action": "RESET"},
       {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t06@example.test"}},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "cache", "entity_version": 1},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "search", "entity_version": 1},
       {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
       {"action": "UPDATE", "alias": "u", "profile": {"display_name": "Synthetic version 2"}},
       {"action": "HOLD_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "cache", "entity_version": 2},
+      {"action": "DISPATCH", "alias": "u", "event_type": "PROFILE_UPDATED", "consumer": "search", "entity_version": 2},
       {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
       {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
       {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3200, "poll_interval_ms": 50},
       {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
       {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},
       {"action": "RELEASE_DELIVERY", "event_type": "PROFILE_UPDATED", "consumer": "cache", "entity_version": 2},
+      {"action": "DISPATCH", "alias": "u", "event_type": "PROFILE_UPDATED", "consumer": "cache", "entity_version": 2},
       {"action": "CLEANUP"}
     ],
     "policy": {

@@ -332,6 +332,47 @@ def test_catalog_t07_t09_t10_t12_execute_with_ground_truth(live_adapter, django_
 
 
 @pytest.mark.django_db
+def test_catalog_t06_and_t11_execute_with_ground_truth(live_adapter, django_user_model):
+    catalog = {entry["definition"]["code"]: entry["definition"] for entry in read_catalog()}
+    ground_truth = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())
+    run_ids = {}
+
+    for code in ("T06", "T11"):
+        run = _queue_reference_sequence(
+            django_user_model, live_adapter, catalog[code],
+            variant="faulty" if code == "T11" else None, username=f"e2e-{code.lower()}",
+        )
+        call_command("run_test_worker", "--once", stdout=StringIO())
+        run.refresh_from_db()
+        expected = ground_truth["scenarios"][code]["default" if code == "T06" else "faulty"]
+        evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+        run_ids[code] = str(run.pk)
+
+        assert run.execution_state == ExecutionState.COMPLETED
+        assert evaluation.status == run.test_outcome == expected["statuses"][-1], (
+            code, evaluation.reason_code,
+            list(run.observations.values_list("component", "entity_version", "elapsed_ms")),
+        )
+        assert run.event_traces.exists() and run.evidence_artifacts.exists()
+
+        if code == "T06":
+            assert [step.output_snapshot["evaluations"][0]["status"] for step in run.steps.filter(action="EVALUATE")] == expected["statuses"]
+            assert run.fault_actions.get(request_json__action="HOLD_DELIVERY").ack_json["state"] == "HELD"
+        else:
+            duplicate = run.fault_actions.get(request_json__action="DUPLICATE_DELIVERY")
+            dispatched = next(
+                action for action in run.fault_actions.filter(request_json__action="DISPATCH")
+                if action.request_json["delivery_id"] == duplicate.ack_json["delivery_id"]
+            )
+            assert duplicate.ack_json["state"] == "PENDING"
+            assert dispatched.request_json["delivery_id"] == duplicate.ack_json["delivery_id"]
+            assert dispatched.request_json["variant"] == "non_idempotent_duplicate"
+            assert run.steps.filter(action="OBSERVE").last().observations.get(component="search").entity_version == 2
+
+    assert len(set(run_ids.values())) == 2
+
+
+@pytest.mark.django_db
 def test_catalog_t14_records_unavailable_as_inconclusive(live_adapter, django_user_model):
     definition = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T14")
     expected = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())["scenarios"]["T14"]["faulty"]
