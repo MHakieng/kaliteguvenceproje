@@ -136,8 +136,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G051](#g051) | Django Templates: run başlatma, durum polling ve sonuç ekranı | P0 | G030, G035, G041, G050 | Platform | `DONE` | main / a4ef12182b1fcdaacd18c3d3e38c21328600f1bb |
 | [G052](#g052) | Timeline/rapor/replay ekranları ve indirme akışı | P0 | G043, G044, G045, G051 | Platform | `DONE` | main / 1f26e63a461fc0cf79d9540f9f35830f5837f928 |
 | [G053](#g053) | Deney baseline A/B, ground truth ve ölçüm raporu | P0 | G046, G047, G048, G049 | Motor | `DONE` | main / afb3b0db5f3421d03184f09dfd4e7b4bf0302190 |
-| [G054](#g054) | P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısı | P0 | G004, G018, G046, G047, G048, G049, G050, G051, G052, G053 | Ortak | `REVIEW` | main |
-| [G055](#g055) | Repo teslimi, dokümantasyon ve ekip devir kontrolü | P0 | G054 | Ortak | `TODO` | — |
+| [G054](#g054) | P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısı | P0 | G004, G018, G046, G047, G048, G049, G050, G051, G052, G053 | Ortak | `DONE` | main / 6bac7067d6613d8619d987ff957c04d60953081e |
+| [G055](#g055) | Repo teslimi, dokümantasyon ve ekip devir kontrolü | P0 | G054 | Ortak | `REVIEW` | main |
 | [G056](#g056) | P1: T06 ve T11 ek senaryo çiftleri | P1 | G054 | Motor | `TODO` | — |
 | [G057](#g057) | P1: T13 ve T15 ek recovery/reorder senaryoları | P1 | G054 | Motor | `TODO` | — |
 | [G058](#g058) | P1: Dashboard UX, error states ve rapor iyileştirmeleri | P1 | G055 | Platform | `TODO` | — |
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G055 | TODO → IN_PROGRESS → REVIEW | main | README/demo/API/ADR/deney/devir belgeleri ve ignore/secret izleme kontrolü geçti; iki bağımsız clean-clone incelemesi dış kayıt bekliyor. | G055 inceleme onayı; G056 başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G054 | REVIEW → DONE | main / 6bac706 | P0 kapısı: 371 pytest, check/migration/Ruff/diff ve 3-service+worker smoke onaylandı. | G055 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G054 | TODO → IN_PROGRESS → REVIEW | main | `verify_p0.sh`: toolchain 2, platform 285, reference 75, secondary 9 = 371 pytest; 3 check, 3 migration-drift, Ruff, diff ve 3-service+worker smoke geçti. | G054 inceleme onayı; G055 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G053 | REVIEW → DONE | main / afb3b0d | Gerçek run bağlı deney/ground-truth ölçüm altyapısı onaylandı. | G054 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G053 | TODO → IN_PROGRESS → REVIEW | main | Gerçek ORM run UUID bağlı deney/CSV paketi 1/1; ölçüm betiği yardım çağrısı, Ruff ve diff geçti. | G053 inceleme onayı; G054 başlatılmadı. |

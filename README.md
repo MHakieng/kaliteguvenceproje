@@ -78,6 +78,10 @@ bash scripts/verify_p0.sh
 
 P0 senaryo matrisi ve gerçek test eşleşmeleri [docs/experiments/p0_matrix.md](docs/experiments/p0_matrix.md) dosyasındadır. Bu komut sonrasında G053 ölçümü için gerçek terminal run UUID'leri varsa `docs/experiments/protocol.md` içindeki komut kullanılabilir.
 
+## Demo ve API sözleşmesi
+
+[P0 demo/clean-clone akışı](docs/demo.md), [API sözleşmesi](docs/contracts/api.md), [mimari karar kaydı](docs/adr/0001-p0-architecture-boundaries.md), [deney protokolü](docs/experiments/protocol.md) ve [teslim kontrol listesi](docs/release_checklist.md) ekip devri için güncel kaynaklardır.
+
 ### Referans SUT kabul kontrolü
 
 T08 sağlıklı/kusurlu karşılaştırması ve recovery API smoke testi:

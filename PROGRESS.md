@@ -820,3 +820,18 @@ Devir: G054 P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısını d
 - Yerel clean-start smoke: `scripts/local.py start --worker` ile platform, referans SUT, secondary SUT ve worker başlatıldı; ardından üç `/health/` endpointi `HTTP 200` döndü. P0 matrisi T01–T05, T07/T09/T10/T12, T08 healthy/faulty/replay, T14 ve T16 kanıtını mevcut platform regresyonunda kapsar. SSRF, local-only test hooks, auth/CSRF, cleanup/replay kontrolleri bu koleksiyonların mevcut testleri içinde çalıştı.
 - G053 sonuç dosyalarında sahte oran yazılmadı: gerçek terminal run UUID verildiğinde deney betiği ölçüm CSV/özetini üretmeye devam eder.
 - Devir: G054 REVIEW. G055 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G054 inceleme onayı · 2026-12-16
+
+Kullanıcı G054 P0 regresyon, güvenlik ve smoke kapısını onayladı. G054 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `6bac7067d6613d8619d987ff957c04d60953081e` olarak görev panosuna eklendi.
+
+Devir: G055 repo teslimi, dokümantasyon ve ekip devir kontrolünü ele alır.
+
+## G055 — Repo teslimi, dokümantasyon ve ekip devir kontrolü
+
+- Tarih: 2026-12-16. Rol: Ortak. Dal: `main`.
+- README, `docs/demo.md`, `docs/contracts/api.md`, `docs/adr/0001-p0-architecture-boundaries.md`, P0 matrisi, G053 deney protokolü ve release checklist birbirine bağlandı. Yeni ekip üyesi kurulum, worker/smoke, P0 kapısı, T03/T08/T14/T16 kanıt eşleşmesi ve deney UUID akışını bu kaynaklardan takip edebilir.
+- Git hijyen kontrolü: `.env`, SQLite, `.venv`, cache ve artifact yolları `.gitignore` ile yok sayılıyor; bu yollar izlenen dosya listesinde yok. İzlenen metin dosyalarında özel anahtar veya yaygın API-key imzası bulunmadı. Değerlerin kendisi kayda alınmadı.
+- G054 tam regresyonu hız talimatına uygun olarak tekrar çalıştırılmadı. G055 dokümantasyon/teslim görevi olduğu için yalnız dosya varlığı, Markdown whitespace ve Git izleme kontrolleri çalıştırıldı.
+- Açık dış doğrulama: G055 kabul kriterindeki iki bağımsız ekip üyesi clean-clone incelemesi teknik olarak burada taklit edilmedi; `docs/release_checklist.md` içinde imza/kayıt için açık bırakıldı. P0 kod blocker'ı yoktur, ancak bu iki insan incelemesi G055'in DONE onayından önce tamamlanmalıdır.
+- Devir: G055 REVIEW. G056 başlatılmadı; kullanıcı inceleme onayı ve iki bağımsız clean-clone kaydı bekleniyor.
