@@ -872,3 +872,18 @@ Devir: G058 dashboard UX, error state ve rapor kullanılabilirliğini mevcut tem
 - Ortak shell'e klavyeyle erişilebilir ana içeriğe geç bağlantısı, görünür focus halkası ve canlı mesaj alanı eklendi. Koşu durum polling'i HTTP/ağ hatasını kullanıcıya açıkça bildirir ve tekrar denemeye devam eder; `ERROR` ile ürün sonucu ayrımı korunur. Timeline filtrelerine etiketli kontroller ile klavyeden kullanılabilen temizleme düğmesi eklendi. Var olan boş rapor/timeline/koşu mesajları korunur.
 - Testler ve kalite: dashboard run/view/evidence ilgili paketi 7/7; Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı; model, migration veya bağımlılık değişmedi.
 - Devir: G055 dış clean-clone kayıtları nedeniyle REVIEW kalır. G058 REVIEW; G059 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.
+
+### G058 inceleme onayı · 2026-12-16
+
+Kullanıcı G058 dashboard UX, error-state ve rapor iyileştirmesini onayladı. G058 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `a772911b341b82837a559c75335375d25fc3d3aa` olarak görev panosuna eklendi. G055, iki bağımsız clean-clone insan kaydı tamamlanana kadar `REVIEW` kalır.
+
+Devir: G059, gerçek run kayıtlarından çoklu tekrar ve replay ölçüm özetini ele alır.
+
+## G059 — P1: Çoklu tekrar deneyleri ve ölçüm sağlamlaştırma
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- Ölçüm CSV'si gerçek terminal `TestRun` UUID'sine ek olarak dondurulmuş `requested_seed` ve `attempt_no` değerini taşır. Ölçüm betiği yalnız kullanıcı tarafından verilen terminal UUID'leri alır; sentetik satır veya kalıcı uydurma ölçüm üretmez.
+- Özet, seçilen gerçek run kümesi için case/variant tekrar sayısı, outcome dağılımı, seçilen kaynak run'lardaki replay istek/tamamlama sayısı ve terminal replay oranını raporlar. Seed'siz kayıtlar ve seçimin dışındaki replay'ler açık sınırlılık olarak belirtilir; oran genellenmez.
+- Gerçek reference HTTP/worker T08 hedefli testinde healthy seed 11, faulty seed 29 ve faulty replay'i çalıştırıldı. Test veritabanındaki üç terminal run UUID'si, iki seed, `T08:faulty=2` tekrar ilişkisi ve kaynak→replay bağlantısı geçici CSV/özette doğrulandı. Ground truth yalnız bağımsız sınıflandırma karşılaştırmasında kullanıldı; Oracle karar girdisi yapılmadı.
+- Testler ve kalite: ölçüm servis paketi 2/2; gerçek reference HTTP/worker T08 repeat+replay paketi 1/1; `scripts/measure_experiments.py --help`, ilgili Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
+- Devir: G055 insan clean-clone kayıtları nedeniyle REVIEW kalır. G059 REVIEW; G060 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.

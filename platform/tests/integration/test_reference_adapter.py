@@ -10,11 +10,17 @@ from uuid import uuid4
 import httpx
 import pytest
 from apps.evaluations.models import RuleEvaluation
-from apps.evidence.models import EventTrace, EvidenceArtifact
+from apps.evaluations.services.experiments import (
+    build_rows,
+    load_ground_truth,
+    summarize_repetitions,
+    write_results,
+)
+from apps.evidence.models import EventTrace, EvidenceArtifact, ReplayRequest
 from apps.evidence.services.export import create_report_snapshot
 from apps.evidence.services.replay import queue_replay
 from apps.evidence.services.timeline import build_timeline
-from apps.executions.models import ExecutionState, FaultAction, RunStep
+from apps.executions.models import ExecutionState, FaultAction, RunStep, TestRun
 from apps.executions.services.run_service import queue_run
 from apps.policies.models import LifecyclePolicy
 from apps.policies.services.snapshot import create_revision as create_policy_revision
@@ -235,7 +241,7 @@ def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, d
 
 
 
-def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None, username="fault-worker"):
+def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None, seed=None, username="fault-worker"):
     owner = django_user_model.objects.create_user(username=username)
     port = os.environ["SUT_REFERENCE_PORT"]
     target = Target.objects.create(
@@ -255,7 +261,7 @@ def _queue_reference_sequence(django_user_model, adapter, definition, *, variant
     create_scenario_revision(scenario.pk, definition)
     return queue_run(
         requested_by=owner, target_id=target.pk, policy_revision_id=revision.pk,
-        scenario_code=scenario.code, variant=variant,
+        scenario_code=scenario.code, variant=variant, seed=seed,
     )
 
 
@@ -628,6 +634,76 @@ def test_t08_signature_healthy_faulty_and_replay_match_ground_truth(live_adapter
     assert set(replay.observations.values_list("entity_ref", flat=True)).isdisjoint(
         faulty.observations.values_list("entity_ref", flat=True)
     )
+
+
+@pytest.mark.django_db
+def test_t08_repeat_measurements_keep_actual_run_seed_and_replay_links(
+    live_adapter, django_user_model, tmp_path,
+):
+    """G059: real worker output remains traceable across repeats and replay."""
+
+    t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
+    fixture_step = t08["variants"]["faulty"]["step"]
+    steps = []
+    for index, original in enumerate(t08["steps"], start=1):
+        if original["action"] == "CLEANUP":
+            continue
+        step = original.copy()
+        if "window_ms" in step:
+            step.update(window_ms=150, poll_interval_ms=30)
+        steps.append(step)
+        if index == fixture_step:
+            t08["variants"]["faulty"]["step"] = len(steps)
+    t08["steps"] = steps
+    t08["policy"]["rules"][0]["observation_window_ms"] = 150
+
+    healthy = _queue_reference_sequence(
+        django_user_model, live_adapter, t08, variant="healthy", seed=11, username="g059-healthy",
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    healthy.refresh_from_db()
+    faulty = queue_run(
+        requested_by=healthy.requested_by,
+        target_id=healthy.target_id,
+        policy_revision_id=healthy.policy_revision_id,
+        scenario_code="T08",
+        variant="faulty",
+        seed=29,
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    faulty.refresh_from_db()
+    replay_request = queue_replay(faulty.pk, faulty.requested_by)
+    replay = replay_request.new_run
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    replay.refresh_from_db()
+
+    runs = list(
+        TestRun.objects.filter(pk__in=(healthy.pk, faulty.pk, replay.pk)).prefetch_related(
+            "steps", "observations", "rule_evaluations",
+        )
+    )
+    rows = build_rows(
+        runs,
+        load_ground_truth(Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json"),
+    )
+    repetitions = summarize_repetitions(
+        runs,
+        ReplayRequest.objects.filter(source_run_id=faulty.pk).select_related("new_run"),
+    )
+    write_results(rows, tmp_path, repetitions=repetitions)
+
+    csv_text = (tmp_path / "results.csv").read_text()
+    summary = (tmp_path / "summary.md").read_text()
+    assert all(str(run.pk) in csv_text for run in runs)
+    assert {run.requested_seed for run in runs} == {11, 29}
+    assert replay.requested_seed == faulty.requested_seed == 29
+    assert repetitions["run_count"] == repetitions["distinct_run_ids"] == 3
+    assert repetitions["distinct_seed_count"] == 2
+    assert repetitions["case_repetitions"] == {"T08:faulty": 2, "T08:healthy": 1}
+    assert repetitions["replay_requested"] == repetitions["replay_completed"] == 1
+    assert repetitions["replay_terminal_in_selection"] == 1
+    assert repetitions["replay_completion_rate"] == 1.0
+    assert "## Tekrar ve replay" in summary
 
 
 @pytest.mark.django_db

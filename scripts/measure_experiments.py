@@ -1,4 +1,4 @@
-"""Generate G053 metrics from actual terminal DataJourney TestRun records."""
+"""Generate G053/G059 metrics from actual terminal DataJourney TestRun records."""
 
 import argparse
 import os
@@ -16,8 +16,10 @@ django.setup()
 from apps.evaluations.services.experiments import (
     build_rows,
     load_ground_truth,
+    summarize_repetitions,
     write_results,
 )
+from apps.evidence.models import ReplayRequest
 from apps.executions.models import ExecutionState, TestRun
 
 
@@ -35,9 +37,15 @@ def main():
     missing = set(args.run_id) - found
     if missing:
         parser.error(f"Unknown or non-terminal run IDs: {', '.join(sorted(missing))}")
+    runs = list(runs)
     rows = build_rows(runs, load_ground_truth(ROOT / "docs" / "experiments" / "ground_truth.json"))
-    write_results(rows, args.output_dir)
-    print(f"Wrote {len(rows)} method rows for {len(found)} actual run IDs to {args.output_dir}")
+    replays = ReplayRequest.objects.filter(source_run_id__in=found).select_related("new_run")
+    repetitions = summarize_repetitions(runs, replays)
+    write_results(rows, args.output_dir, repetitions=repetitions)
+    print(
+        f"Wrote {len(rows)} method rows for {len(found)} actual run IDs to {args.output_dir}; "
+        f"replay completion rate: {repetitions['replay_completion_rate'] if repetitions['replay_completion_rate'] is not None else 'n/a'}"
+    )
 
 
 if __name__ == "__main__":

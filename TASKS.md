@@ -140,8 +140,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G055](#g055) | Repo teslimi, dokümantasyon ve ekip devir kontrolü | P0 | G054 | Ortak | `REVIEW` | main |
 | [G056](#g056) | P1: T06 ve T11 ek senaryo çiftleri | P1 | G054 | Motor | `DONE` | main / 121bd7b4a1f17784b2ade9faaecaedfd0974db12 |
 | [G057](#g057) | P1: T13 ve T15 ek recovery/reorder senaryoları | P1 | G054 | Motor | `DONE` | main / 3b666eb75c63a6fa16fe36b8335069f7a27cd0da |
-| [G058](#g058) | P1: Dashboard UX, error states ve rapor iyileştirmeleri | P1 | G055 | Platform | `REVIEW` | main |
-| [G059](#g059) | P1: Çoklu tekrar deneyleri ve ölçüm sağlamlaştırma | P1 | G053, G054 | Motor | `TODO` | — |
+| [G058](#g058) | P1: Dashboard UX, error states ve rapor iyileştirmeleri | P1 | G055 | Platform | `DONE` | main / a772911b341b82837a559c75335375d25fc3d3aa |
+| [G059](#g059) | P1: Çoklu tekrar deneyleri ve ölçüm sağlamlaştırma | P1 | G053, G054 | Motor | `REVIEW` | main |
 | [G060](#g060) | P2: Minimal Failure Story için tekrar çalıştırılabilir küçültme | P2 | G045, G048, G055 | Motor | `TODO` | — |
 | [G061](#g061) | P2: İsteğe bağlı LLM test politikası taslak önericisi | P2 | G024, G055 | Platform | `TODO` | — |
 
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G059 | TODO → IN_PROGRESS → REVIEW | main | Gerçek HTTP/worker T08 repeat+replay 1/1; ölçüm paketi 2/2; ölçüm betiği yardım çağrısı, Ruff ve diff geçti. | G059 inceleme onayı; G060 başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G058 | REVIEW → DONE | main / a772911 | Dashboard UX/error-state/rapor iyileştirmesi onaylandı. | G059 başlatıldı; G055 REVIEW kalır. |
 | 2026-12-16 | Codex (hazırlayan) | G058 | TODO → IN_PROGRESS → REVIEW | main | Dashboard/run/evidence UI paketi 7/7; Ruff ve diff geçti. | G058 inceleme onayı; G059 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G057 | REVIEW → DONE | main / 3b666eb | T13 recovery failure ile T15 healthy/faulty reorder kabulü onaylandı. | G058 başlatıldı; G055 REVIEW kalır. |
 | 2026-12-16 | Codex (hazırlayan) | G057 | TODO → IN_PROGRESS → REVIEW | main | Gerçek reference HTTP/worker T13 + T15 healthy/faulty 1/1; ilgili Ruff ve diff geçti. | G057 inceleme onayı; G058 başlatılmadı. |

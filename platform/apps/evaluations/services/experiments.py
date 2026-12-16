@@ -10,7 +10,7 @@ from django.utils.timezone import localtime
 
 METHODS = ("BASELINE_A", "BASELINE_B", "DATAJOURNEY")
 CSV_FIELDS = (
-    "run_id", "scenario_code", "variant", "method", "ground_truth_status", "method_status",
+    "run_id", "requested_seed", "attempt_no", "scenario_code", "variant", "method", "ground_truth_status", "method_status",
     "classification", "detection_ms", "run_duration_ms",
 )
 
@@ -46,7 +46,8 @@ def build_rows(runs, ground_truth: dict) -> list[dict]:
         }
         for method in METHODS:
             rows.append({
-                "run_id": str(run.pk), "scenario_code": scenario, "variant": variant, "method": method,
+                "run_id": str(run.pk), "requested_seed": run.requested_seed if run.requested_seed is not None else "",
+                "attempt_no": run.attempt_no, "scenario_code": scenario, "variant": variant, "method": method,
                 "ground_truth_status": expected["status"], "method_status": statuses[method],
                 "classification": _classification(expected["status"], statuses[method]),
                 "detection_ms": detection[method] if detection[method] is not None else "",
@@ -55,7 +56,43 @@ def build_rows(runs, ground_truth: dict) -> list[dict]:
     return rows
 
 
-def write_results(rows: list[dict], output_dir: Path) -> dict:
+def summarize_repetitions(runs, replay_requests=()) -> dict:
+    """Describe only supplied terminal runs and their recorded replay requests."""
+
+    runs = tuple(runs)
+    run_ids = {run.pk for run in runs}
+    outcomes = defaultdict(int)
+    case_counts = defaultdict(int)
+    seeds = set()
+    unseeded = 0
+    for run in runs:
+        outcomes[run.test_outcome or "NO_OUTCOME"] += 1
+        case_counts[(run.scenario_snapshot.get("code", "UNKNOWN"), run.variant or "default")] += 1
+        if run.requested_seed is None:
+            unseeded += 1
+        else:
+            seeds.add(run.requested_seed)
+    requests = tuple(replay_requests)
+    selected_requests = [request for request in requests if request.source_run_id in run_ids]
+    completed = [request for request in selected_requests if request.status == "COMPLETED"]
+    terminal_replays = [
+        request for request in completed if request.new_run_id in run_ids
+    ]
+    return {
+        "run_count": len(runs),
+        "distinct_run_ids": len(run_ids),
+        "distinct_seed_count": len(seeds),
+        "unseeded_runs": unseeded,
+        "case_repetitions": {f"{code}:{variant}": count for (code, variant), count in sorted(case_counts.items())},
+        "outcome_distribution": dict(sorted(outcomes.items())),
+        "replay_requested": len(selected_requests),
+        "replay_completed": len(completed),
+        "replay_terminal_in_selection": len(terminal_replays),
+        "replay_completion_rate": _rate(len(completed), len(selected_requests)),
+    }
+
+
+def write_results(rows: list[dict], output_dir: Path, *, repetitions: dict | None = None) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = output_dir / "results.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as stream:
@@ -64,7 +101,7 @@ def write_results(rows: list[dict], output_dir: Path) -> dict:
         writer.writerows(rows)
     metrics = summarize(rows)
     summary_path = output_dir / "summary.md"
-    summary_path.write_text(_summary_markdown(rows, metrics), encoding="utf-8")
+    summary_path.write_text(_summary_markdown(rows, metrics, repetitions), encoding="utf-8")
     return metrics
 
 
@@ -162,7 +199,11 @@ def _mean(values: list[int]) -> float | None:
     return round(sum(values) / len(values), 2) if values else None
 
 
-def _summary_markdown(rows: list[dict], metrics: dict) -> str:
+def _rate(numerator: int, denominator: int) -> float | None:
+    return round(numerator / denominator, 4) if denominator else None
+
+
+def _summary_markdown(rows: list[dict], metrics: dict, repetitions: dict | None = None) -> str:
     lines = [
         "# DataJourney deney özeti", "",
         f"Üretim zamanı: {localtime().isoformat()}",
@@ -177,4 +218,17 @@ def _summary_markdown(rows: list[dict], metrics: dict) -> str:
             f"| {method} | {item['TP']} | {item['FP']} | {item['FN']} | {item['TN']} | "
             f"{item['INCONCLUSIVE']} | {item['mean_detection_ms'] or '—'} | {item['mean_run_duration_ms'] or '—'} |"
         )
+    if repetitions is not None:
+        lines.extend([
+            "", "## Tekrar ve replay", "",
+            f"- Terminal run: {repetitions['run_count']} (ayrı UUID: {repetitions['distinct_run_ids']})",
+            f"- Ayrı seed: {repetitions['distinct_seed_count']}; seed'siz run: {repetitions['unseeded_runs']}",
+            f"- Sonuç dağılımı: {repetitions['outcome_distribution'] or 'yok'}",
+            f"- Case tekrarları: {repetitions['case_repetitions'] or 'yok'}",
+            (
+                f"- Replay: istek={repetitions['replay_requested']}, tamamlanan={repetitions['replay_completed']}, "
+                f"seçimde terminal={repetitions['replay_terminal_in_selection']}, oran={repetitions['replay_completion_rate'] if repetitions['replay_completion_rate'] is not None else '—'}"
+            ),
+            "- Bu oran yalnız seçilen gerçek run kayıtları ve kayıtlı replay istekleri içindir; eksik seed veya run dışı replay genellenmiş sonuç değildir.",
+        ])
     return "\n".join(lines) + "\n"

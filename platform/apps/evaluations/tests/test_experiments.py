@@ -10,8 +10,10 @@ from apps.evaluations.services.experiments import (
     build_rows,
     load_ground_truth,
     summarize,
+    summarize_repetitions,
     write_results,
 )
+from apps.evidence.models import ReplayRequest
 from apps.executions.models import ExecutionState, Observation, RunStep
 from apps.executions.models import TestRun as Run
 from apps.policies.models import LifecyclePolicy
@@ -42,7 +44,7 @@ def experiment_runs(django_user_model):
         target=target, scenario_revision=scenario_revision, policy_revision=policy_revision, requested_by=user,
         mode=target.mode, environment_label=target.environment_label, timeout_budget_ms=5_000,
         target_snapshot={}, target_capability_snapshot={}, policy_snapshot=policy_revision.definition_json,
-        scenario_snapshot={"code": "T08"}, variant="faulty", started_at=started,
+        scenario_snapshot={"code": "T08"}, variant="faulty", requested_seed=11, test_outcome="FAIL", started_at=started,
         finished_at=started + timedelta(milliseconds=200), execution_state=ExecutionState.COMPLETED,
     )
     step = RunStep.objects.create(run=run, index=1, action="DELETE", started_at=started, finished_at=started)
@@ -74,3 +76,41 @@ def test_experiment_rows_bind_all_methods_to_actual_run_and_keep_inconclusive_ou
     write_results(rows, tmp_path)
     assert str(experiment_runs.pk) in (tmp_path / "results.csv").read_text()
     assert "INCONCLUSIVE" in (tmp_path / "summary.md").read_text()
+
+
+@pytest.mark.django_db
+def test_repetition_summary_keeps_seed_outcome_and_replay_links_on_actual_runs(experiment_runs, tmp_path):
+    source = experiment_runs
+    repeat = Run.objects.create(
+        target=source.target, scenario_revision=source.scenario_revision, policy_revision=source.policy_revision,
+        requested_by=source.requested_by, mode=source.mode, environment_label=source.environment_label,
+        timeout_budget_ms=source.timeout_budget_ms, target_snapshot=source.target_snapshot,
+        target_capability_snapshot=source.target_capability_snapshot, policy_snapshot=source.policy_snapshot,
+        scenario_snapshot=source.scenario_snapshot, variant=source.variant, requested_seed=29, attempt_no=2,
+        started_at=source.started_at, finished_at=source.finished_at, execution_state=ExecutionState.COMPLETED,
+        test_outcome="FAIL",
+    )
+    replay = Run.objects.create(
+        target=source.target, scenario_revision=source.scenario_revision, policy_revision=source.policy_revision,
+        requested_by=source.requested_by, mode=source.mode, environment_label=source.environment_label,
+        timeout_budget_ms=source.timeout_budget_ms, target_snapshot=source.target_snapshot,
+        target_capability_snapshot=source.target_capability_snapshot, policy_snapshot=source.policy_snapshot,
+        scenario_snapshot=source.scenario_snapshot, variant=source.variant, requested_seed=source.requested_seed,
+        attempt_no=3, started_at=source.started_at, finished_at=source.finished_at,
+        execution_state=ExecutionState.COMPLETED, test_outcome="FAIL",
+    )
+    request = ReplayRequest.objects.create(
+        source_run=source, new_run=replay, requested_by=source.requested_by, status=ReplayRequest.Status.COMPLETED,
+    )
+    repetitions = summarize_repetitions([source, repeat, replay], [request])
+    assert repetitions == {
+        "run_count": 3, "distinct_run_ids": 3, "distinct_seed_count": 2, "unseeded_runs": 0,
+        "case_repetitions": {"T08:faulty": 3}, "outcome_distribution": {"FAIL": 3},
+        "replay_requested": 1, "replay_completed": 1, "replay_terminal_in_selection": 1,
+        "replay_completion_rate": 1.0,
+    }
+    rows = build_rows([source], load_ground_truth(Path(__file__).resolve().parents[4] / "docs/experiments/ground_truth.json"))
+    assert {row["requested_seed"] for row in rows} == {11}
+    write_results(rows, tmp_path, repetitions=repetitions)
+    summary = (tmp_path / "summary.md").read_text()
+    assert "## Tekrar ve replay" in summary and "T08:faulty" in summary and "oran=1.0" in summary
