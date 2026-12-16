@@ -715,3 +715,18 @@ Devir: G047 TODO olarak başlatıldı. G047 yalnız T07/T09/T10/T12 gerçek faul
 - Gerçek sonuç matrisi: T07 `DELETE_PROPAGATION FAIL`; T09 `NO_STALE_OVERWRITE FAIL`; T10 `NO_STALE_OVERWRITE PASS`; T12 `RECOVERY_CONSISTENCY PENDING → PASS`.
 - Testler ve kalite: gerçek reference HTTP/worker E2E paketi 1/1 (dört senaryo); scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Tam regresyon tekrarlanmadı; migration veya bağımlılık değişikliği yok.
 - Devir: G047 REVIEW. G048 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.
+
+### G047 inceleme onayı · 2026-12-16
+
+Kullanıcı G047 T07/T09/T10/T12 fault kabul teslimini onayladı. G047 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `a60840b45099852fc50fc0b22fa5c2c478c2f1ab` olarak görev panosuna eklendi.
+
+Devir: G048 TODO olarak başlatıldı. G048 yalnız healthy/faulty T08 imza akışı ve yeni-run replay kanıtını kapsar; G049 başlatılmayacaktır.
+
+## G048 — T08 imza testi: gerçek resurrection ve sağlıklı karşı örnek
+
+- Tarih: 2026-12-16. Rol: Ortak. Dal: `main`.
+- `test_t08_signature_healthy_faulty_and_replay_match_ground_truth` gerçek referans Django WSGI süreci ve worker ile üç ayrı run yürütür: healthy, `stale_update_after_delete` faulty ve faulty kaynaktan G045 ile açılan replay. Beklentiler Oracle'dan değil `docs/experiments/ground_truth.json`dan okunur; test için yalnız observation penceresi kısaltılır, katalog/Oracle/SUT davranışı değiştirilmez.
+- Her run’da v2 search delivery'sinin HELD, v3 delete'in işlendiği, sonra aynı v2 delivery'nin RELEASE/DISPATCH edildiği event/delivery/version/timestamp kanıtıyla doğrulanır. Healthy search `DELETED/v3` ve R2 `PASS`; faulty ile replay search `ACTIVE/v2` ve R2 `FAIL` üretir. Hold/release/dispatch aynı event ve delivery kimliğine bağlıdır; timeline sırası HELD → DELETE → RELEASE'tir.
+- Üç run UUID'si farklıdır. Replay eski observation/verdict'i kopyalamaz; ayrı sentetik entity, event trace ve evidence artifact üretir. Her run için frozen sanitized report snapshot da oluşturulup run ilişkisi doğrulandı.
+- Testler ve kalite: gerçek T08 healthy/faulty/faulty-replay HTTP paketi 1/1; ilgili Ruff ve `git diff --check` başarılı. Tam regresyon tekrarlanmadı; migration veya bağımlılık değişikliği yok.
+- Devir: G048 REVIEW. G049 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.

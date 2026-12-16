@@ -11,6 +11,7 @@ import httpx
 import pytest
 from apps.evaluations.models import RuleEvaluation
 from apps.evidence.models import EventTrace, EvidenceArtifact
+from apps.evidence.services.export import create_report_snapshot
 from apps.evidence.services.replay import queue_replay
 from apps.evidence.services.timeline import build_timeline
 from apps.executions.models import ExecutionState, FaultAction, RunStep
@@ -433,6 +434,74 @@ def test_replay_runs_new_faulty_t08_with_new_evidence(live_adapter, django_user_
     )
     assert {action.ack_json["run_id"] for action in replay.fault_actions.filter(request_json__action="DISPATCH")} == {str(replay.pk)}
     assert {action.ack_json["run_id"] for action in source.fault_actions.filter(request_json__action="DISPATCH")} == {str(source.pk)}
+
+
+@pytest.mark.django_db
+def test_t08_signature_healthy_faulty_and_replay_match_ground_truth(live_adapter, django_user_model):
+    t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
+    fixture_step = t08["variants"]["faulty"]["step"]
+    steps = []
+    for index, original in enumerate(t08["steps"], start=1):
+        if original["action"] == "CLEANUP":
+            continue
+        step = original.copy()
+        if "window_ms" in step:
+            step.update(window_ms=150, poll_interval_ms=30)
+        steps.append(step)
+        if index == fixture_step:
+            t08["variants"]["faulty"]["step"] = len(steps)
+    t08["steps"] = steps
+    t08["policy"]["rules"][0]["observation_window_ms"] = 150
+    expected = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())["scenarios"]["T08"]
+
+    healthy = _queue_reference_sequence(django_user_model, live_adapter, t08, variant="healthy", username="t08-healthy")
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    healthy.refresh_from_db()
+    faulty = queue_run(
+        requested_by=healthy.requested_by,
+        target_id=healthy.target_id,
+        policy_revision_id=healthy.policy_revision_id,
+        scenario_code="T08",
+        variant="faulty",
+    )
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    faulty.refresh_from_db()
+    replay_request = queue_replay(faulty.pk, faulty.requested_by)
+    replay = replay_request.new_run
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    replay.refresh_from_db()
+
+    assert len({healthy.pk, faulty.pk, replay.pk}) == 3
+    assert replay.pk != faulty.pk and replay_request.source_run_id == faulty.pk
+    for run, variant, expected_state, expected_version in (
+        (healthy, "healthy", EntityState.DELETED, 3),
+        (faulty, "faulty", EntityState.ACTIVE, 2),
+        (replay, "faulty", EntityState.ACTIVE, 2),
+    ):
+        evaluation = run.rule_evaluations.get(rule_code=expected[variant]["rule"])
+        assert run.execution_state == ExecutionState.COMPLETED
+        assert evaluation.status == run.test_outcome == expected[variant]["statuses"][-1]
+        window = run.steps.filter(action="OBSERVE").last()
+        assert set(window.observations.values_list("state", "entity_version")) == {(expected_state, expected_version)}
+        hold = run.fault_actions.get(request_json__action="HOLD_DELIVERY")
+        release = run.fault_actions.get(request_json__action="RELEASE_DELIVERY")
+        dispatch = run.fault_actions.get(request_json__action="DISPATCH", request_json__entity_version=2)
+        assert hold.ack_json["event_id"] == release.ack_json["event_id"] == dispatch.ack_json["event_id"]
+        assert hold.ack_json["delivery_id"] == release.ack_json["delivery_id"] == dispatch.ack_json["delivery_id"]
+        assert run.event_traces.exists() and run.evidence_artifacts.exists()
+        timeline = build_timeline(run)
+        held = next(index for index, entry in enumerate(timeline["entries"]) if entry["kind"] == "DELIVERY_HELD")
+        deleted = next(
+            index for index, entry in enumerate(timeline["entries"])
+            if entry["kind"] == "EVENT_CREATED" and entry["details"]["event_type"] == "USER_DELETED"
+        )
+        released = next(index for index, entry in enumerate(timeline["entries"]) if entry["kind"] == "DELIVERY_RELEASED")
+        assert held < deleted < released
+        assert create_report_snapshot(run.pk).summary_json["run"]["id"] == str(run.pk)
+
+    assert set(replay.observations.values_list("entity_ref", flat=True)).isdisjoint(
+        faulty.observations.values_list("entity_ref", flat=True)
+    )
 
 
 @pytest.mark.django_db

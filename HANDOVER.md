@@ -4,7 +4,7 @@ DataJourney, sentetik kullanıcı verisinin oluşturma, güncelleme ve silme son
 
 ## Mevcut durum
 
-- G001–G046 onaylandı. G047 — T07/T09/T10/T12 gerçek fault kabul akışları inceleme sırasındadır; G048'e geçmeden önce G047 inceleme onayı gerekir.
+- G001–G047 onaylandı. G048 — T08 healthy/faulty/replay imza kabul akışı inceleme sırasındadır; G049'a geçmeden önce G048 inceleme onayı gerekir.
 - Python 3.12.12, Django 5.2 LTS, DRF, Django ORM, SQLite, httpx, Django Templates ve gerektiğinde vanilla JavaScript kullanılıyor. Test araçları pytest, pytest-django ve Ruff. Geliştirme yerel Git ile yapılır ve ekip GitHub deposu üzerinden paylaşır.
 - Üç ayrı Django projesi loopback üzerinden haberleşir. Platform, SUT veritabanlarına doğrudan erişmez.
 
