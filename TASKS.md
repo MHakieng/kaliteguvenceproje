@@ -142,8 +142,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G057](#g057) | P1: T13 ve T15 ek recovery/reorder senaryoları | P1 | G054 | Motor | `DONE` | main / 3b666eb75c63a6fa16fe36b8335069f7a27cd0da |
 | [G058](#g058) | P1: Dashboard UX, error states ve rapor iyileştirmeleri | P1 | G055 | Platform | `DONE` | main / a772911b341b82837a559c75335375d25fc3d3aa |
 | [G059](#g059) | P1: Çoklu tekrar deneyleri ve ölçüm sağlamlaştırma | P1 | G053, G054 | Motor | `DONE` | main / 0e2f72d89725e6d684b0b781d15be6391c8cec76 |
-| [G060](#g060) | P2: Minimal Failure Story için tekrar çalıştırılabilir küçültme | P2 | G045, G048, G055 | Motor | `REVIEW` | main |
-| [G061](#g061) | P2: İsteğe bağlı LLM test politikası taslak önericisi | P2 | G024, G055 | Platform | `TODO` | — |
+| [G060](#g060) | P2: Minimal Failure Story için tekrar çalıştırılabilir küçültme | P2 | G045, G048, G055 | Motor | `DONE` | main / 2cc49fbb11ff826d0351231543ef02f4f12c6c95 |
+| [G061](#g061) | P2: İsteğe bağlı LLM test politikası taslak önericisi | P2 | G024, G055 | Platform | `REVIEW` | main |
 
 ## 2. Ayrıntılı görev kartları
 
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G061 | TODO → IN_PROGRESS → REVIEW | main | Opsiyonel inert policy-draft 5/5; politika doğrulama 13/13; P0 kapısı 385 pytest + 3 check/migration, Ruff/diff geçti. | G061 inceleme onayı; ek geliştirme başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G060 | REVIEW → DONE | main / 2cc49fb | Minimal Failure Story bütçe/iptal ve aynı ihlal sınıfı küçültmesi onaylandı. | G061 başlatıldı; G055 REVIEW kalır. |
 | 2026-12-16 | Codex (hazırlayan) | G060 | TODO → IN_PROGRESS → REVIEW | main | Delta-debugging çekirdeği 3/3; Ruff ve diff geçti. | G060 inceleme onayı; G061 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G059 | REVIEW → DONE | main / 0e2f72d | Gerçek T08 repeat+replay ölçüm raporlama kabulü onaylandı. | G060 başlatıldı; G055 REVIEW kalır. |
 | 2026-12-16 | Codex (hazırlayan) | G059 | TODO → IN_PROGRESS → REVIEW | main | Gerçek HTTP/worker T08 repeat+replay 1/1; ölçüm paketi 2/2; ölçüm betiği yardım çağrısı, Ruff ve diff geçti. | G059 inceleme onayı; G060 başlatılmadı. |

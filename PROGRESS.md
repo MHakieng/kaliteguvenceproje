@@ -902,3 +902,18 @@ Devir: G060, opsiyonel Minimal Failure Story küçültme çekirdeğini ele alır
 - `MINIMAL_FAILURE_STORY_ENABLED=False` varsayılandır. `MINIMAL_FAILURE_STORY_MAX_ATTEMPTS` gerçek aday yürütmelerinin sert bütçesidir; `BUDGET_EXHAUSTED` veya `CANCELLED` sonucunda en son doğrulanmış aday döner ve minimal iddiası yapılmaz.
 - Testler ve kalite: hedefli minimal failure paketi 3/3; ilgili Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
 - Devir: G055 insan clean-clone kayıtları nedeniyle REVIEW kalır. G060 REVIEW; G061 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.
+
+### G060 inceleme onayı · 2026-12-16
+
+Kullanıcı G060 Minimal Failure Story küçültmesini onayladı. G060 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `2cc49fbb11ff826d0351231543ef02f4f12c6c95` olarak görev panosuna eklendi. G055, bağımsız clean-clone insan kayıtları tamamlanana kadar `REVIEW` kalır.
+
+Devir: G061, varsayılan kapalı isteğe bağlı politika-taslak öneri sınırını ele alır.
+
+## G061 — P2: İsteğe bağlı LLM test politikası taslak önericisi
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- Bağımsız `llm_suggestions` modülü, yalnız çağıranın sağladığı OpenAPI belgesi ve kullanıcı iş kurallarından taslak ister; sağlayıcı SDK'sı, ağ isteği, kimlik bilgisi veya model bağımlılığı eklenmedi. Özellik varsayılan `LLM_POLICY_SUGGESTIONS_ENABLED=False` ve sağlayıcı yokken çevrimdışı no-op'tur.
+- Dış sağlayıcı çağrısı ancak özellik açıkken ve her çağrıda açık `allow_external_data=True` izniyle mümkündür. Sağlayıcıya giden OpenAPI bağlamında authorization/token/cookie/password/secret/API-key adlı alanlar redakte edilir. Bu oturumda gerçek dış sağlayıcı çağrısı veya insan veri-gönderim onayı yapılmadı.
+- Sağlayıcı dönüşü mevcut `validate_policy_definition()` sözleşmesiyle doğrulanır; geçersiz taslak `InvalidPolicyDraft` ile reddedilir. Geçerli `PolicyDraftSuggestion` yalnız bellek içi taslaktır; revision oluşturmaz, active policy'yi değiştirmez ve Oracle PASS/FAIL kararına katılmaz. İnsan incelemesi olmadan etkinleştirme yolu eklenmedi.
+- Testler ve kalite: opsiyonel öneri paketi 5/5; mevcut politika doğrulama paketi 13/13. LLM kapalı P0 kapısı ayrıca kök 2, platform 298, referans SUT 76 ve ikinci SUT 9 olmak üzere 385 pytest ile geçti; üç Django check, üç migration-drift, Ruff ve `git diff --check` başarılı. Platform testinde mevcut `TestRun` sınıfı için bir PytestCollectionWarning vardır; test başarısızlığı değildir. Model, migration veya bağımlılık değişmedi.
+- Devir: G055 insan clean-clone kayıtları nedeniyle REVIEW kalır. G061 REVIEW; yeni geliştirme başlatılmadı ve kullanıcı inceleme onayı bekleniyor.

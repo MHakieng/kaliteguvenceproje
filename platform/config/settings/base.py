@@ -75,3 +75,6 @@ REST_FRAMEWORK = {
 # G060 is opt-in because it can create several real candidate runs.
 MINIMAL_FAILURE_STORY_ENABLED = False
 MINIMAL_FAILURE_STORY_MAX_ATTEMPTS = 12
+
+# G061 is optional and has no configured external provider by default.
+LLM_POLICY_SUGGESTIONS_ENABLED = False
