@@ -700,3 +700,18 @@ Devir: G046 TODO olarak başlatıldı. G046 yalnız T01–T05 gerçek worker/ref
 - Gerçek sonuç matrisi: T01 `CONVERGENCE_DEADLINE PASS`; T02 `CONVERGENCE_DEADLINE PASS`; T03 `DELETE_PROPAGATION PASS`; T04 `CONVERGENCE_DEADLINE PENDING → PASS`; T05 `CONVERGENCE_DEADLINE FAIL`. Test, beş farklı run UUID'sini ve run-scoped kanıtı doğrular.
 - Testler ve kalite: gerçek reference HTTP/worker E2E paketi 1/1 (beş senaryo); scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; migration veya bağımlılık değişikliği yok.
 - Devir: G046 REVIEW. G047 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.
+
+### G046 inceleme onayı · 2026-12-16
+
+Kullanıcı G046 T01–T05 worker kabul teslimini onayladı. G046 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `04984e10236e01d6fd42a35a448fc4c4d1709bb8` olarak görev panosuna eklendi.
+
+Devir: G047 TODO olarak başlatıldı. G047 yalnız T07/T09/T10/T12 gerçek fault kabul akışlarını kapsar; G048 başlatılmayacaktır.
+
+## G047 — T07/T09/T10/T12: kusur, sürüm, duplicate ve recovery E2E
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- T07, T09, T10 ve T12 katalogları gerçek outbox delivery akışını eksiksiz kuracak dispatch/fault adımlarıyla tamamlandı. T09 faulty fixture'ı `RELEASE` yerine v2 search `DISPATCH` adımına bağlandı; T12 ilk R5 değerlendirmesi restore ACK sonrası eski sürüm gözlemiyle yapılarak mevcut Oracle semantiğinde `PENDING` üretir, sonra gerçek retry ile `PASS`e ulaşır. Oracle kodu veya ground truth değiştirilmedi.
+- `test_catalog_t07_t09_t10_t12_execute_with_ground_truth` bağımsız ground truth beklentisini kullanarak dört izole run yürütür. T07 search delete delivery drop ACK'iyle R1 `FAIL`; T09 v3 sonrası faulty v2 dispatch gözlemiyle R3 `FAIL`; T10 aynı event için iki ayrı search delivery ile R3 `PASS`; T12 failure/restore ACK ve retry sonrası R5 `PENDING → PASS` üretir. Her koşuda event trace ve evidence artifact doğrulanır.
+- Gerçek sonuç matrisi: T07 `DELETE_PROPAGATION FAIL`; T09 `NO_STALE_OVERWRITE FAIL`; T10 `NO_STALE_OVERWRITE PASS`; T12 `RECOVERY_CONSISTENCY PENDING → PASS`.
+- Testler ve kalite: gerçek reference HTTP/worker E2E paketi 1/1 (dört senaryo); scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Tam regresyon tekrarlanmadı; migration veya bağımlılık değişikliği yok.
+- Devir: G047 REVIEW. G048 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.

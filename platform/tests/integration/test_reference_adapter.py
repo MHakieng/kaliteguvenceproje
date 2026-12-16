@@ -289,6 +289,48 @@ def test_catalog_t01_to_t05_execute_with_ground_truth(live_adapter, django_user_
 
 
 @pytest.mark.django_db
+def test_catalog_t07_t09_t10_t12_execute_with_ground_truth(live_adapter, django_user_model):
+    catalog = {entry["definition"]["code"]: entry["definition"] for entry in read_catalog()}
+    ground_truth = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())
+    run_ids = {}
+
+    for code in ("T07", "T09", "T10", "T12"):
+        variant = "faulty" if code == "T09" else None
+        run = _queue_reference_sequence(
+            django_user_model, live_adapter, catalog[code], variant=variant, username=f"e2e-{code.lower()}",
+        )
+        call_command("run_test_worker", "--once", stdout=StringIO())
+        run.refresh_from_db()
+        expected = ground_truth["scenarios"][code][variant or "default"]
+        evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+        run_ids[code] = str(run.pk)
+
+        assert run.execution_state == ExecutionState.COMPLETED
+        assert evaluation.status == expected["statuses"][-1]
+        assert run.test_outcome == expected["statuses"][-1]
+        assert run.event_traces.exists() and run.evidence_artifacts.exists()
+
+        if code == "T07":
+            assert run.fault_actions.get(request_json__action="DROP_DELIVERY").ack_json["state"] == "DROPPED"
+        if code == "T09":
+            assert [step.observations.get().entity_version for step in run.steps.filter(action="OBSERVE")] == [3, 2]
+        if code == "T10":
+            duplicate = run.fault_actions.get(request_json__action="DUPLICATE_DELIVERY")
+            dispatches = [
+                action for action in run.fault_actions.filter(request_json__action="DISPATCH", request_json__entity_version=2)
+                if action.ack_json["consumer"] == "search"
+            ]
+            assert {action.ack_json["event_id"] for action in dispatches} == {duplicate.ack_json["event_id"]}
+            assert len({action.ack_json["delivery_id"] for action in dispatches}) == 2
+        if code == "T12":
+            statuses = [step.output_snapshot["evaluations"][0]["status"] for step in run.steps.filter(action="EVALUATE")]
+            assert statuses == expected["statuses"]
+            assert run.fault_actions.get(request_json__action="RESTORE_PROCESSING").status == FaultAction.Status.RELEASED
+
+    assert len(set(run_ids.values())) == 4
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(("variant", "final_state", "version", "outcome"), [
     ("healthy", EntityState.DELETED, 3, "PASS"),
     ("faulty", EntityState.ACTIVE, 2, "FAIL"),
