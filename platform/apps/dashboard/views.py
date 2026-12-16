@@ -152,7 +152,10 @@ class RunListView(LoginRequiredMixin, FormView):
                 seed=form.cleaned_data["seed"],
             )
         except APIException as exc:
-            form.add_error(None, exc.detail)
+            detail = exc.detail
+            if isinstance(detail, dict):
+                detail = " ".join(str(message) for messages in detail.values() for message in messages)
+            form.add_error(None, str(detail))
             return self.form_invalid(form)
         messages.success(self.request, "Koşu kuyruğa alındı; durum ekranından izleyin.")
         return HttpResponseRedirect(reverse("run-detail", kwargs={"pk": run.pk}))

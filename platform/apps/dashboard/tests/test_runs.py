@@ -101,6 +101,61 @@ def test_run_form_uses_human_labels_without_changing_choice_values(run_page):
     assert labels["scenario"][str(t08.pk)] == f"T08 — {t08.name}"
 
 
+def _t08_form_data(user, *, components):
+    load_catalog()
+    scenario = Scenario.objects.get(code="T08")
+    target = Target.objects.create(
+        owner=user, name="T08 reference", kind=Target.Kind.REFERENCE, mode=Target.Mode.INSTRUMENTED,
+        base_url="http://127.0.0.1:8001", adapter_key="reference", auth_env_key="SUT_REFERENCE_TEST_TOKEN",
+        last_health_status=Target.Health.HEALTHY, last_health_at=timezone.now(),
+    )
+    TargetCapabilitySnapshot.objects.create(
+        target=target, source=TargetCapabilitySnapshot.Source.DISCOVERED, is_valid=True,
+        capabilities_json={"capabilities": scenario.active_revision.definition_json["requires"]},
+    )
+    policy = LifecyclePolicy.objects.create(created_by=user, name="T08 policy")
+    revision = create_revision(policy.pk, {
+        "schema_version": "1.0", "domain": "USER_PROFILE", "components": components,
+        "rules": [{"code": "NO_RESURRECTION", "enabled": True, "observation_window_ms": 3000}],
+    })
+    return target, revision, scenario
+
+
+@pytest.mark.django_db
+def test_t08_scope_mismatch_is_a_form_error_without_creating_a_run(django_user_model):
+    user = django_user_model.objects.create_user(username="t08-form-error")
+    target, revision, scenario = _t08_form_data(user, components=["primary", "cache", "search"])
+    client = Client()
+    client.force_login(user)
+
+    response = client.post("/runs/", {
+        "target": target.pk, "policy_revision": revision.pk, "scenario": scenario.pk,
+        "variant": "healthy", "seed": "11",
+    })
+
+    assert response.status_code == 200
+    assert "requires prior observation steps for its scope" in response.content.decode()
+    assert not Run.objects.filter(requested_by=user).exists()
+
+
+@pytest.mark.django_db
+def test_t08_healthy_form_submission_queues_a_run_for_search_scope(django_user_model):
+    user = django_user_model.objects.create_user(username="t08-form-ready")
+    target, revision, scenario = _t08_form_data(user, components=["search"])
+    client = Client()
+    client.force_login(user)
+
+    response = client.post("/runs/", {
+        "target": target.pk, "policy_revision": revision.pk, "scenario": scenario.pk,
+        "variant": "healthy", "seed": "11",
+    })
+
+    assert response.status_code == 302, response.context["form"].errors.as_text()
+    run = Run.objects.get(requested_by=user)
+    assert run.target == target and run.policy_revision == revision
+    assert run.variant == "healthy" and run.requested_seed == 11 and run.scenario_revision.scenario == scenario
+
+
 @pytest.mark.django_db
 def test_run_list_filters_and_accessible_summary_preserve_run_scope(run_page):
     client, user, target, revision, scenario = run_page
