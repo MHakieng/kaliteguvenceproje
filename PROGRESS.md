@@ -657,3 +657,9 @@ Devir: G043 TODO olarak başlatıldı. G043 yalnız run-scoped timeline view-mod
 - T08 gerçek worker koşusunda v2 `DELIVERY_HELD` → v3 `USER_DELETED` → v2 `DELIVERY_RELEASED` sırası healthy/faulty varyantlarda evidence tabanlı doğrulandı. Redacted artifact payload'ları endpoint tarafından açığa çıkarılmaz.
 - Testler ve kalite: `test_timeline.py` 3/3; timeline+collector+evaluator hedef paketi 14/14; gerçek T08 HTTP entegrasyonu 2/2 geçti. Platform `check`, `makemigrations --check --dry-run`, `migrate --check`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı.
 - Devir: G043 REVIEW. G044 yalnız kullanıcı inceleme onayı sonrası sanitize edilmiş JSON/HTML report snapshot üretimini ele almalıdır.
+
+### G043 inceleme onayı · 2026-12-16
+
+Kullanıcı G043 evidence timeline endpoint teslimini onayladı. G043 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `bc20e0b66480596018eff0a39cbbbf6d58bdf948` olarak görev panosuna eklendi.
+
+Devir: G044 TODO olarak başlatıldı. G044 yalnız frozen, sanitize edilmiş JSON/HTML report snapshot üretimini kapsar; replay davranışı G045'e bırakılır.

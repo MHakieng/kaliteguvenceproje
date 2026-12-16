@@ -125,7 +125,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G040](#g040) | R5 RECOVERY_CONSISTENCY ve restore başlangıç kanıtı | P0 | G034, G036 | Motor | `DONE` | main / 538b28f569059419a94cb9b914ec0acec60a6c94 |
 | [G041](#g041) | Oracle persistence, kural başına verdict ve run sonucu | P0 | G035, G036, G037, G038, G039, G040 | Motor | `DONE` | main / 51b75b6bfd9c2dcb55f04b454c0d73644719ec51 |
 | [G042](#g042) | Kanıt depolama, korelasyon, event trace ve redaksiyon | P0 | G013, G034, G041 | Platform | `DONE` | main / 64c3242d2a39e1476d4eccda935f73f329ef4afa |
-| [G043](#g043) | Nedensellik iddiasını aşmayan olay zaman çizelgesi | P0 | G042 | Platform | `REVIEW` | main |
+| [G043](#g043) | Nedensellik iddiasını aşmayan olay zaman çizelgesi | P0 | G042 | Platform | `DONE` | main / bc20e0b66480596018eff0a39cbbbf6d58bdf948 |
 | [G044](#g044) | Sanitize JSON/HTML raporu ve frozen report snapshot | P0 | G042, G043 | Platform | `TODO` | — |
 | [G045](#g045) | Gerçek yeni koşu oluşturan replay | P0 | G035, G042, G044 | Motor | `TODO` | — |
 | [G046](#g046) | T01–T05: başarılı akış, gecikme ve timeout E2E | P0 | G016, G021, G026, G032, G034, G037, G041 | Motor | `TODO` | — |
@@ -550,7 +550,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 <a id="g043"></a>
 ### G043 — Nedensellik iddiasını aşmayan olay zaman çizelgesi
 
-- **Durum:** `REVIEW` · **Geliştirme tamamlandı:** 2026-12-16 · **İnceleme onayı bekleniyor.**
+- **Durum:** `DONE` · **Geliştirme tamamlandı:** 2026-12-16 · **İnceleme onayı:** 2026-12-16 · **Geliştirme commit'i:** `bc20e0b66480596018eff0a39cbbbf6d58bdf948`.
 - **Öncelik:** P0 · **Rol:** Platform · **Tahmini büyüklük:** M · **Bağımlılık:** G042.
 - **Yapılacak iş:** Event created/delivered/held/released ve observed alanlarını sıralayan timeline view-model ve DRF endpointini kur. Kesin ihlal, desteklenen hipotez ve bilinmeyen neden ayrımını göster.
 - **İlgili dosya/klasörler:** `platform/apps/evidence/services/timeline.py; views.py; urls.py; tests/`.
@@ -749,6 +749,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G043 | REVIEW → DONE | main / bc20e0b | Timeline endpoint ve T08 sıralama kontrolleri geçti. | G044 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G043 | TODO → IN_PROGRESS → REVIEW | main | Timeline 3; evidence hedef paketi 14; gerçek T08 HTTP 2 geçti. | G043 inceleme onayı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G042 | REVIEW → DONE | main / 64c3242 | Evidence collector, T08 HTTP ve redaction kontrolleri geçti. | G043 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G042 | TODO → IN_PROGRESS → REVIEW | main | Collector 3; G041/evidence hedef paketi 27; gerçek T08 HTTP 2 geçti. | G042 inceleme onayı. |
