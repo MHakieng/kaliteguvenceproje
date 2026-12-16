@@ -13,6 +13,8 @@
     "steps": [
       {"action": "RESET"},
       {"action": "CREATE", "alias": "u", "profile": {"display_name": "Synthetic profile", "email_fake": "t01@example.test"}},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "cache", "entity_version": 1},
+      {"action": "DISPATCH", "alias": "u", "event_type": "USER_CREATED", "consumer": "search", "entity_version": 1},
       {"action": "WAIT_UNTIL", "condition": "PROJECTIONS_CONVERGED", "timeout_ms": 3000, "poll_interval_ms": 50},
       {"action": "OBSERVE", "components": ["primary", "cache", "search"]},
       {"action": "EVALUATE", "rules": ["CONVERGENCE_DEADLINE"]},

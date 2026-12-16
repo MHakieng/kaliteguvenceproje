@@ -685,3 +685,18 @@ Devir: G045 TODO olarak başlatıldı. G045 yalnız frozen kaynak girdileriyle y
 - `POST /api/v1/runs/<run_id>/replay/` sahiplik kontrollü olarak `202` ve yeni run ID döndürür. Plan, canlı senaryo/politika yerine frozen girdilerden tekrar kurulur. T08'in mevcut `RESET` adımı yeni worker koşusunda test fixture'ını sıfırlar; yeni CREATE farklı sentetik entity ile çalışır.
 - Testler ve kalite: `test_replay.py` 3/3; replay+evidence hedef paketi 13/13; gerçek HTTP faulty T08 replay entegrasyonu 1/1 geçti. Kaynak ve replay run'larında farklı sentetik entity ile ayrı run-scoped event/observation kanıtları ve bağımsız `FAIL` verdicti doğrulandı. İlgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; migration veya bağımlılık değişikliği yok.
 - Devir: G045 REVIEW. G046 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.
+
+### G045 inceleme onayı · 2026-12-16
+
+Kullanıcı G045 frozen run replay teslimini onayladı. G045 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `438135e53177c9e879a5336d72f37be8c8a3d3ba` olarak görev panosuna eklendi.
+
+Devir: G046 TODO olarak başlatıldı. G046 yalnız T01–T05 gerçek worker/reference HTTP kabul akışlarını kapsar; G047 başlatılmayacaktır.
+
+## G046 — T01–T05: başarılı akış, gecikme ve timeout E2E
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- T01–T05 kataloglarına gerçek referans SUT outbox teslimlerini cache/search projection'larına taşıyan zorunlu `DISPATCH` adımları eklendi. T04/T05'te search update delivery'si hold/release ile sınanırken cache teslimi ayrıca işlenir; bu, worker'ın gerçek HTTP gözlemleri üzerinden Oracle'a yeterli kanıt vermesini sağlar.
+- `test_catalog_t01_to_t05_execute_with_ground_truth` beş izole run açar ve beklentiyi Oracle'dan değil `docs/experiments/ground_truth.json`dan okur. Her run için event trace ve evidence artifact oluşumu doğrulanır; T04'ün iki evaluation adımında `PENDING → PASS`, T05'in son bekleme adımında `DEADLINE_EXCEEDED` ve R4 `FAIL` doğrulanır.
+- Gerçek sonuç matrisi: T01 `CONVERGENCE_DEADLINE PASS`; T02 `CONVERGENCE_DEADLINE PASS`; T03 `DELETE_PROPAGATION PASS`; T04 `CONVERGENCE_DEADLINE PENDING → PASS`; T05 `CONVERGENCE_DEADLINE FAIL`. Test, beş farklı run UUID'sini ve run-scoped kanıtı doğrular.
+- Testler ve kalite: gerçek reference HTTP/worker E2E paketi 1/1 (beş senaryo); scenario catalog/planning 13/13; ilgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; migration veya bağımlılık değişikliği yok.
+- Devir: G046 REVIEW. G047 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.

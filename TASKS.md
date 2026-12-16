@@ -127,8 +127,8 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G042](#g042) | Kanıt depolama, korelasyon, event trace ve redaksiyon | P0 | G013, G034, G041 | Platform | `DONE` | main / 64c3242d2a39e1476d4eccda935f73f329ef4afa |
 | [G043](#g043) | Nedensellik iddiasını aşmayan olay zaman çizelgesi | P0 | G042 | Platform | `DONE` | main / bc20e0b66480596018eff0a39cbbbf6d58bdf948 |
 | [G044](#g044) | Sanitize JSON/HTML raporu ve frozen report snapshot | P0 | G042, G043 | Platform | `DONE` | main / fcc1d292e06b4dc5182cc7092f33f5015b992380 |
-| [G045](#g045) | Gerçek yeni koşu oluşturan replay | P0 | G035, G042, G044 | Motor | `REVIEW` | main |
-| [G046](#g046) | T01–T05: başarılı akış, gecikme ve timeout E2E | P0 | G016, G021, G026, G032, G034, G037, G041 | Motor | `TODO` | — |
+| [G045](#g045) | Gerçek yeni koşu oluşturan replay | P0 | G035, G042, G044 | Motor | `DONE` | main / 438135e53177c9e879a5336d72f37be8c8a3d3ba |
+| [G046](#g046) | T01–T05: başarılı akış, gecikme ve timeout E2E | P0 | G016, G021, G026, G032, G034, G037, G041 | Motor | `REVIEW` | main |
 | [G047](#g047) | T07/T09/T10/T12: kusur, sürüm, duplicate ve recovery E2E | P0 | G016, G021, G026, G033, G034, G037, G039, G040, G041 | Motor | `TODO` | — |
 | [G048](#g048) | T08 imza testi: gerçek resurrection ve sağlıklı karşı örnek | P0 | G014, G015, G016, G021, G026, G033, G034, G038, G041, G042, G043, G045 | Ortak | `TODO` | — |
 | [G049](#g049) | T14, T16 ve unsupported capability uçtan uca kabulü | P0 | G017, G022, G026, G027, G032, G034, G041, G042 | Motor | `TODO` | — |
@@ -749,6 +749,8 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G046 | TODO → IN_PROGRESS → REVIEW | main | Gerçek worker/reference HTTP ile T01–T05 5 run; katalog 13; Ruff ve diff geçti. | G046 inceleme onayı; G047 başlatılmadı. |
+| 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G045 | REVIEW → DONE | main / 438135e | Yeni run replay ve faulty T08 yeniden üretimi onaylandı. | G046 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G045 | TODO → IN_PROGRESS → REVIEW | main | Replay 3; evidence hedef paketi 13; gerçek faulty T08 replay HTTP 1 geçti. | G045 inceleme onayı; G046 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G044 | REVIEW → DONE | main / fcc1d29 | Frozen JSON/HTML snapshot onaylandı. | G045 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G044 | TODO → IN_PROGRESS → REVIEW | main / fcc1d29 | Export 4; evidence/evaluator hedef paketi 18; platform check, migration-drift, Ruff ve diff geçti. | G044 inceleme onayı; G045 başlatılmadı. |

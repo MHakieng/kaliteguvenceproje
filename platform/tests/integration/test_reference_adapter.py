@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -233,8 +234,8 @@ def test_worker_executes_reference_crud_and_reset_over_real_http(live_adapter, d
 
 
 
-def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None):
-    owner = django_user_model.objects.create_user(username="fault-worker")
+def _queue_reference_sequence(django_user_model, adapter, definition, *, variant=None, username="fault-worker"):
+    owner = django_user_model.objects.create_user(username=username)
     port = os.environ["SUT_REFERENCE_PORT"]
     target = Target.objects.create(
         owner=owner, name="Reference sequence", kind="REFERENCE", mode="INSTRUMENTED",
@@ -255,6 +256,36 @@ def _queue_reference_sequence(django_user_model, adapter, definition, *, variant
         requested_by=owner, target_id=target.pk, policy_revision_id=revision.pk,
         scenario_code=scenario.code, variant=variant,
     )
+
+
+@pytest.mark.django_db
+def test_catalog_t01_to_t05_execute_with_ground_truth(live_adapter, django_user_model):
+    catalog = {entry["definition"]["code"]: entry["definition"] for entry in read_catalog()}
+    ground_truth = json.loads((Path(__file__).resolve().parents[3] / "docs/experiments/ground_truth.json").read_text())
+    run_ids = {}
+
+    for code in ("T01", "T02", "T03", "T04", "T05"):
+        run = _queue_reference_sequence(
+            django_user_model, live_adapter, catalog[code], username=f"e2e-{code.lower()}",
+        )
+        call_command("run_test_worker", "--once", stdout=StringIO())
+        run.refresh_from_db()
+        expected = ground_truth["scenarios"][code]["default"]
+        evaluation = run.rule_evaluations.get(rule_code=expected["rule"])
+        run_ids[code] = str(run.pk)
+
+        assert run.execution_state == ExecutionState.COMPLETED
+        assert evaluation.status == expected["statuses"][-1]
+        assert run.test_outcome == expected["statuses"][-1]
+        assert run.event_traces.exists() and run.evidence_artifacts.exists()
+
+        if code == "T04":
+            statuses = [step.output_snapshot["evaluations"][0]["status"] for step in run.steps.filter(action="EVALUATE")]
+            assert statuses == expected["statuses"]
+        if code == "T05":
+            assert run.steps.filter(action="WAIT_UNTIL").last().output_snapshot["poll_status"] == "DEADLINE_EXCEEDED"
+
+    assert len(set(run_ids.values())) == 5
 
 
 @pytest.mark.django_db
