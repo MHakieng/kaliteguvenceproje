@@ -2,6 +2,7 @@ import pytest
 from django.test import Client
 from django.utils import timezone
 
+from apps.dashboard.forms import RunStartForm
 from apps.evaluations.models import RuleEvaluation
 from apps.executions.models import ExecutionState
 from apps.executions.models import TestRun as Run
@@ -82,6 +83,22 @@ def test_run_cancel_form_marks_queued_run_cancelled(run_page):
     assert cancelled.status_code == 302
     run.refresh_from_db()
     assert run.execution_state == ExecutionState.CANCELLED and run.test_outcome is None
+
+
+@pytest.mark.django_db
+def test_run_form_uses_human_labels_without_changing_choice_values(run_page):
+    _, user, target, revision, _ = run_page
+    t08 = Scenario.objects.get(code="T08")
+    form = RunStartForm(user=user)
+
+    labels = {
+        name: {str(value): label for value, label in form.fields[name].choices if value != ""}
+        for name in ("target", "policy_revision", "scenario")
+    }
+
+    assert labels["target"][str(target.pk)] == target.name
+    assert labels["policy_revision"][str(revision.pk)] == f"{revision.policy.name} — Revizyon {revision.version}"
+    assert labels["scenario"][str(t08.pk)] == f"T08 — {t08.name}"
 
 
 @pytest.mark.django_db

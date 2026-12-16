@@ -61,10 +61,25 @@ class PolicyCreateForm(PolicyDefinitionForm):
         return policy
 
 
+class TargetChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, target):
+        return target.name
+
+
+class PolicyRevisionChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, revision):
+        return f"{revision.policy.name} — Revizyon {revision.version}"
+
+
+class ScenarioChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, scenario):
+        return f"{scenario.code} — {scenario.name}"
+
+
 class RunStartForm(forms.Form):
-    target = forms.ModelChoiceField(queryset=TestTarget.objects.none(), label="Hedef")
-    policy_revision = forms.ModelChoiceField(queryset=PolicyRevision.objects.none(), label="Politika revizyonu")
-    scenario = forms.ModelChoiceField(queryset=TestScenario.objects.none(), label="Senaryo")
+    target = TargetChoiceField(queryset=TestTarget.objects.none(), label="Hedef")
+    policy_revision = PolicyRevisionChoiceField(queryset=PolicyRevision.objects.none(), label="Politika revizyonu")
+    scenario = ScenarioChoiceField(queryset=TestScenario.objects.none(), label="Senaryo")
     variant = forms.CharField(max_length=64, required=False, label="Varyant")
     seed = forms.IntegerField(required=False, label="Seed")
 
