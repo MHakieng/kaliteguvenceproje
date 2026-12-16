@@ -11,9 +11,11 @@ from apps.dashboard.views import (
     TargetCheckView,
     TargetListView,
 )
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import include, path
+from django.views.static import serve
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -55,3 +57,10 @@ urlpatterns = [
     path("api/v1/", include("apps.executions.urls")),
     path("api/v1/", include("apps.evidence.urls")),
 ]
+
+# Local review uses DEBUG=False by default; serve only the committed static tree
+# there without enabling Django's debug error pages.
+if getattr(settings, "SERVE_LOCAL_STATIC_FILES", False):
+    urlpatterns += [
+        path("static/<path:path>", serve, {"document_root": settings.STATICFILES_DIRS[0]}),
+    ]
