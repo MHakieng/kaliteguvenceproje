@@ -749,7 +749,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
-| 2026-12-16 | Codex (hazırlayan) | G050 | TODO → IN_PROGRESS → REVIEW | main | Template route/login/CSRF hedef+kontrol+politika+katalog paketi 3/3; auth ile birlikte 5/5; Ruff ve diff geçti. | G050 inceleme onayı; G051 başlatılmadı. |
+| 2026-12-16 | Codex (hazırlayan) | G050 | TODO → IN_PROGRESS → REVIEW | main | Template route/login/CSRF hedef+kontrol+politika+katalog paketi 2/2; auth ile birlikte 5/5; Ruff ve diff geçti. | G050 inceleme onayı; G051 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G049 | REVIEW → DONE | main / b668ae8 | T14/T16/unsupported secondary kabulü onaylandı. | G050 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G049 | TODO → IN_PROGRESS → REVIEW | main | Gerçek reference T14 HTTP 1/1; gerçek secondary T16 + unsupported T08 HTTP 1/1; katalog/planlama 13/13; Ruff ve diff geçti. | G049 inceleme onayı; G050 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G048 | REVIEW → DONE | main / 35531b6 | T08 healthy/faulty/replay E2E kabulü onaylandı. | G049 başlatıldı. |
