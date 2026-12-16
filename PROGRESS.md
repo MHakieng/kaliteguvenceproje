@@ -805,3 +805,18 @@ Devir: G053 yalnız gerçek run kayıtları üzerinden baseline A/B, DataJourney
 - `scripts/measure_experiments.py`, yalnız açıkça verilen gerçek terminal `--run-id` değerlerini kabul eder ve `docs/experiments/results.csv` ile `summary.md` üretir. Başlangıç CSV'si yalnız şemadır; commit'e uydurma run UUID, oran veya metrik yazılmadı. `protocol.md` aynı case seti ve yöntem sınırını belgeler.
 - Testler ve kalite: gerçek ORM `TestRun` UUID'sine üç yöntem satırını bağlayan, TP ve INCONCLUSIVE ayrımını kontrol eden deney paketi 1/1; ölçüm betiği `--help`, ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
 - Devir: G053 REVIEW. G054 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G053 inceleme onayı · 2026-12-16
+
+Kullanıcı G053 gerçek run bağlı baseline/ground-truth deney ölçümü altyapısını onayladı. G053 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `afb3b0db5f3421d03184f09dfd4e7b4bf0302190` olarak görev panosuna eklendi.
+
+Devir: G054 P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısını doğrular.
+
+## G054 — P0 tam regresyon, güvenlik ve yeni geliştirici smoke kapısı
+
+- Tarih: 2026-12-16. Rol: Ortak. Dal: `main`.
+- `scripts/verify_p0.sh`, araç zincirini; platform, referans SUT ve secondary SUT pytest koleksiyonlarını; üç Django `check` ve migration-drift kontrolünü; Ruff ile `git diff --check`i tek kapıda çalıştırır. `docs/experiments/p0_matrix.md` 12 P0 senaryosunun mevcut gerçek HTTP/worker testleriyle eşleşmesini ve ground-truth bağımsızlığını belgeler.
+- Gerçek sonuçlar: toolchain 2/2, platform 285/285, referans SUT 75/75, secondary SUT 9/9; toplam 371 başarılı pytest. Üç Django check ve üç `makemigrations --check --dry-run` başarılı; Ruff ve whitespace diff temizdir.
+- Yerel clean-start smoke: `scripts/local.py start --worker` ile platform, referans SUT, secondary SUT ve worker başlatıldı; ardından üç `/health/` endpointi `HTTP 200` döndü. P0 matrisi T01–T05, T07/T09/T10/T12, T08 healthy/faulty/replay, T14 ve T16 kanıtını mevcut platform regresyonunda kapsar. SSRF, local-only test hooks, auth/CSRF, cleanup/replay kontrolleri bu koleksiyonların mevcut testleri içinde çalıştı.
+- G053 sonuç dosyalarında sahte oran yazılmadı: gerçek terminal run UUID verildiğinde deney betiği ölçüm CSV/özetini üretmeye devam eder.
+- Devir: G054 REVIEW. G055 başlatılmadı; kullanıcı inceleme onayı bekleniyor.

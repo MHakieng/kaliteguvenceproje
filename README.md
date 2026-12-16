@@ -68,6 +68,16 @@ foreach ($project in 'platform', 'sut_reference', 'sut_secondary') {
 
 Model değişikliklerinde ilgili projede `makemigrations --check --dry-run` da çalıştırılır.
 
+### P0 doğrulama kapısı
+
+Üç proje, P0 HTTP/worker kabul akışları, güvenlik/CSRF testleri, migration drift ve Ruff tek kapıda çalıştırılır:
+
+```bash
+bash scripts/verify_p0.sh
+```
+
+P0 senaryo matrisi ve gerçek test eşleşmeleri [docs/experiments/p0_matrix.md](docs/experiments/p0_matrix.md) dosyasındadır. Bu komut sonrasında G053 ölçümü için gerçek terminal run UUID'leri varsa `docs/experiments/protocol.md` içindeki komut kullanılabilir.
+
 ### Referans SUT kabul kontrolü
 
 T08 sağlıklı/kusurlu karşılaştırması ve recovery API smoke testi:
