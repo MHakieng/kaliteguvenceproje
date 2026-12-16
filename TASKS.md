@@ -126,7 +126,7 @@ Her yeni oturumda `git status`, `PROGRESS.md`, Durum Panosu, Son Devir Kaydı, s
 | [G041](#g041) | Oracle persistence, kural başına verdict ve run sonucu | P0 | G035, G036, G037, G038, G039, G040 | Motor | `DONE` | main / 51b75b6bfd9c2dcb55f04b454c0d73644719ec51 |
 | [G042](#g042) | Kanıt depolama, korelasyon, event trace ve redaksiyon | P0 | G013, G034, G041 | Platform | `DONE` | main / 64c3242d2a39e1476d4eccda935f73f329ef4afa |
 | [G043](#g043) | Nedensellik iddiasını aşmayan olay zaman çizelgesi | P0 | G042 | Platform | `DONE` | main / bc20e0b66480596018eff0a39cbbbf6d58bdf948 |
-| [G044](#g044) | Sanitize JSON/HTML raporu ve frozen report snapshot | P0 | G042, G043 | Platform | `TODO` | — |
+| [G044](#g044) | Sanitize JSON/HTML raporu ve frozen report snapshot | P0 | G042, G043 | Platform | `REVIEW` | main / pending local commit |
 | [G045](#g045) | Gerçek yeni koşu oluşturan replay | P0 | G035, G042, G044 | Motor | `TODO` | — |
 | [G046](#g046) | T01–T05: başarılı akış, gecikme ve timeout E2E | P0 | G016, G021, G026, G032, G034, G037, G041 | Motor | `TODO` | — |
 | [G047](#g047) | T07/T09/T10/T12: kusur, sürüm, duplicate ve recovery E2E | P0 | G016, G021, G026, G033, G034, G037, G039, G040, G041 | Motor | `TODO` | — |
@@ -749,6 +749,7 @@ Her kartın **iş tanımı, dokunulacak dosyalar, kabul ölçütü ve inceleme �
 
 | Tarih | Kim | Görev | Geçiş | Branch / SHA | Test ve kanıt | Devam/engel |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | Codex (hazırlayan) | G044 | TODO → IN_PROGRESS → REVIEW | main / pending local commit | Export 4; evidence/evaluator hedef paketi 18; platform check, migration-drift, Ruff ve diff geçti. | G044 inceleme onayı; G045 başlatılmadı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G043 | REVIEW → DONE | main / bc20e0b | Timeline endpoint ve T08 sıralama kontrolleri geçti. | G044 başlatıldı. |
 | 2026-12-16 | Codex (hazırlayan) | G043 | TODO → IN_PROGRESS → REVIEW | main | Timeline 3; evidence hedef paketi 14; gerçek T08 HTTP 2 geçti. | G043 inceleme onayı. |
 | 2026-12-16 | Kullanıcı (inceleme), Codex (kayıt) | G042 | REVIEW → DONE | main / 64c3242 | Evidence collector, T08 HTTP ve redaction kontrolleri geçti. | G043 başlatıldı. |

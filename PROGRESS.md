@@ -663,3 +663,11 @@ Devir: G043 TODO olarak başlatıldı. G043 yalnız run-scoped timeline view-mod
 Kullanıcı G043 evidence timeline endpoint teslimini onayladı. G043 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `bc20e0b66480596018eff0a39cbbbf6d58bdf948` olarak görev panosuna eklendi.
 
 Devir: G044 TODO olarak başlatıldı. G044 yalnız frozen, sanitize edilmiş JSON/HTML report snapshot üretimini kapsar; replay davranışı G045'e bırakılır.
+
+## G044 — Sanitize JSON/HTML raporu ve frozen report snapshot
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `evidence/services/export.py`, terminal durumdaki tek bir run'ın mevcut politika/scenario/target snapshot'ını, kalıcı RuleEvaluation/RuleViolation sonuçlarını, G043 timeline görünümünü, cleanup sonucunu ve yalnız artifact URI/hash referanslarını şema sürümü `1.0` ile `ReportSnapshot` içinde bir kez dondurur. İlk üretimden sonraki tüm yüklemeler aynı snapshot'ı döndürür; Oracle, worker veya test sonucu yeniden çalıştırılmaz.
+- Sahiplik kontrollü `GET /api/v1/runs/<run_id>/report/` JSON varsayılanını, `?format=html` ise aynı frozen JSON'dan okunabilir HTML'yi sunar. Terminal olmayan koşu 409 döndürür. JSON/HTML çıktı recursive redaction sınırından geçer; artifact payload'ı açılmaz. Execution `ERROR` ve boş ürün outcome'u, ürün `FAIL`e çevrilmeden aynen raporlanır.
+- Testler ve kalite: `test_export.py` 4/4; export+timeline+collector+evaluator hedef paketi 18/18 geçti. Platform `check`, `makemigrations --check --dry-run`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; model/migration veya bağımlılık değişikliği yok.
+- Devir: G044 REVIEW. G045 yalnız kullanıcı inceleme onayından sonra yeni run oluşturan replay kapsamıyla ele alınmalıdır.

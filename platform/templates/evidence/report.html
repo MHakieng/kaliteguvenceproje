@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DataJourney run report</title>
+</head>
+<body>
+  <h1>DataJourney run report</h1>
+  <p>Run: {{ report.run.id }}</p>
+  <p>Execution state: {{ report.run.execution_state }}</p>
+  <p>Test outcome: {{ report.run.test_outcome|default:"not decided" }}</p>
+
+  <h2>Rule verdicts</h2>
+  <ul>
+    {% for evaluation in report.rule_evaluations %}
+      <li>{{ evaluation.rule_code }}: {{ evaluation.status }} ({{ evaluation.reason_code }})</li>
+    {% empty %}
+      <li>No rule evaluation was persisted.</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Evidence</h2>
+  <ul>
+    {% for artifact in report.evidence %}
+      <li>{{ artifact.kind }}: {{ artifact.uri }} ({{ artifact.sha256 }})</li>
+    {% empty %}
+      <li>No evidence artifact was persisted.</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>
