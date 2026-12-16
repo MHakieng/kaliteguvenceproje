@@ -671,3 +671,17 @@ Devir: G044 TODO olarak başlatıldı. G044 yalnız frozen, sanitize edilmiş JS
 - Sahiplik kontrollü `GET /api/v1/runs/<run_id>/report/` JSON varsayılanını, `?format=html` ise aynı frozen JSON'dan okunabilir HTML'yi sunar. Terminal olmayan koşu 409 döndürür. JSON/HTML çıktı recursive redaction sınırından geçer; artifact payload'ı açılmaz. Execution `ERROR` ve boş ürün outcome'u, ürün `FAIL`e çevrilmeden aynen raporlanır.
 - Testler ve kalite: `test_export.py` 4/4; export+timeline+collector+evaluator hedef paketi 18/18 geçti. Platform `check`, `makemigrations --check --dry-run`, kök Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; model/migration veya bağımlılık değişikliği yok.
 - Devir: G044 REVIEW. G045 yalnız kullanıcı inceleme onayından sonra yeni run oluşturan replay kapsamıyla ele alınmalıdır.
+
+### G044 inceleme onayı · 2026-12-16
+
+Kullanıcı G044 frozen report snapshot teslimini onayladı. G044 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `fcc1d292e06b4dc5182cc7092f33f5015b992380` olarak görev panosunda korunur.
+
+Devir: G045 TODO olarak başlatıldı. G045 yalnız frozen kaynak girdileriyle yeni run oluşturma ve replay kapsamını ele alır; G046 başlatılmayacaktır.
+
+## G045 — Gerçek yeni koşu oluşturan replay
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- `evidence/services/replay.py`, yalnız terminal ve cleanup'ı doğrulanmış kaynak run'ın frozen scenario, policy, capability, target, variant ve seed snapshot'larından yeni `TestRun` ve PENDING `RunStep` kayıtları oluşturur. Yeni run UUID'si ve `ReplayRequest` kaydı ayrıdır; eski observation, event trace, evidence, RuleEvaluation veya test outcome kopyalanmaz.
+- `POST /api/v1/runs/<run_id>/replay/` sahiplik kontrollü olarak `202` ve yeni run ID döndürür. Plan, canlı senaryo/politika yerine frozen girdilerden tekrar kurulur. T08'in mevcut `RESET` adımı yeni worker koşusunda test fixture'ını sıfırlar; yeni CREATE farklı sentetik entity ile çalışır.
+- Testler ve kalite: `test_replay.py` 3/3; replay+evidence hedef paketi 13/13; gerçek HTTP faulty T08 replay entegrasyonu 1/1 geçti. Kaynak ve replay run'larında farklı sentetik entity ile ayrı run-scoped event/observation kanıtları ve bağımsız `FAIL` verdicti doğrulandı. İlgili Ruff ve `git diff --check` başarılı. Kullanıcı talimatına uygun olarak tam regresyon tekrar çalıştırılmadı; migration veya bağımlılık değişikliği yok.
+- Devir: G045 REVIEW. G046 yalnız kullanıcı inceleme onayından sonra başlatılmalıdır.

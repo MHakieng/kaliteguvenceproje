@@ -10,6 +10,7 @@ import httpx
 import pytest
 from apps.evaluations.models import RuleEvaluation
 from apps.evidence.models import EventTrace, EvidenceArtifact
+from apps.evidence.services.replay import queue_replay
 from apps.evidence.services.timeline import build_timeline
 from apps.executions.models import ExecutionState, FaultAction, RunStep
 from apps.executions.services.run_service import queue_run
@@ -314,6 +315,51 @@ def test_worker_runs_t08_sequence_and_persists_oracle_verdict(live_adapter, djan
     )
     released = next(index for index, entry in enumerate(timeline["entries"]) if entry["kind"] == "DELIVERY_RELEASED")
     assert held < deleted < released
+
+
+@pytest.mark.django_db
+def test_replay_runs_new_faulty_t08_with_new_evidence(live_adapter, django_user_model):
+    t08 = next(entry["definition"] for entry in read_catalog() if entry["definition"]["code"] == "T08")
+    fixture_step = t08["variants"]["faulty"]["step"]
+    steps = []
+    for index, original in enumerate(t08["steps"], start=1):
+        if original["action"] == "CLEANUP":
+            continue
+        step = original.copy()
+        if "window_ms" in step:
+            step.update(window_ms=150, poll_interval_ms=30)
+        steps.append(step)
+        if index == fixture_step:
+            t08["variants"]["faulty"]["step"] = len(steps)
+    t08["steps"] = steps
+    t08["policy"]["rules"][0]["observation_window_ms"] = 150
+
+    source = _queue_reference_sequence(django_user_model, live_adapter, t08, variant="faulty")
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    source.refresh_from_db()
+    replay_request = queue_replay(source.pk, source.requested_by)
+    replay = replay_request.new_run
+
+    assert source.execution_state == ExecutionState.COMPLETED and source.test_outcome == "FAIL"
+    assert replay.pk != source.pk
+    assert replay.scenario_snapshot == source.scenario_snapshot
+    assert replay.policy_snapshot == source.policy_snapshot
+    assert replay.requested_seed == source.requested_seed
+    assert replay.steps.first().action == "RESET"
+    assert not replay.rule_evaluations.exists() and not replay.observations.exists()
+
+    call_command("run_test_worker", "--once", stdout=StringIO())
+    replay.refresh_from_db()
+
+    assert replay.execution_state == ExecutionState.COMPLETED and replay.test_outcome == "FAIL"
+    assert replay.rule_evaluations.get(rule_code="NO_RESURRECTION").status == "FAIL"
+    assert replay.observations.exists() and replay.event_traces.exists()
+    assert source.observations.exists() and source.event_traces.exists()
+    assert set(replay.observations.values_list("entity_ref", flat=True)).isdisjoint(
+        source.observations.values_list("entity_ref", flat=True)
+    )
+    assert {action.ack_json["run_id"] for action in replay.fault_actions.filter(request_json__action="DISPATCH")} == {str(replay.pk)}
+    assert {action.ack_json["run_id"] for action in source.fault_actions.filter(request_json__action="DISPATCH")} == {str(source.pk)}
 
 
 @pytest.mark.django_db
