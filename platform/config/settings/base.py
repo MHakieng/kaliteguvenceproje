@@ -71,3 +71,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "common.api_errors.api_exception_handler",
 }
+
+# G060 is opt-in because it can create several real candidate runs.
+MINIMAL_FAILURE_STORY_ENABLED = False
+MINIMAL_FAILURE_STORY_MAX_ATTEMPTS = 12

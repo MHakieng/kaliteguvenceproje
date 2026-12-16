@@ -887,3 +887,18 @@ Devir: G059, gerçek run kayıtlarından çoklu tekrar ve replay ölçüm özeti
 - Gerçek reference HTTP/worker T08 hedefli testinde healthy seed 11, faulty seed 29 ve faulty replay'i çalıştırıldı. Test veritabanındaki üç terminal run UUID'si, iki seed, `T08:faulty=2` tekrar ilişkisi ve kaynak→replay bağlantısı geçici CSV/özette doğrulandı. Ground truth yalnız bağımsız sınıflandırma karşılaştırmasında kullanıldı; Oracle karar girdisi yapılmadı.
 - Testler ve kalite: ölçüm servis paketi 2/2; gerçek reference HTTP/worker T08 repeat+replay paketi 1/1; `scripts/measure_experiments.py --help`, ilgili Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
 - Devir: G055 insan clean-clone kayıtları nedeniyle REVIEW kalır. G059 REVIEW; G060 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.
+
+### G059 inceleme onayı · 2026-12-16
+
+Kullanıcı G059 gerçek run tabanlı tekrar/replay ölçüm raporlamasını onayladı. G059 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `0e2f72d89725e6d684b0b781d15be6391c8cec76` olarak görev panosuna eklendi. G055, bağımsız clean-clone insan kayıtları tamamlanana kadar `REVIEW` kalır.
+
+Devir: G060, opsiyonel Minimal Failure Story küçültme çekirdeğini ele alır.
+
+## G060 — P2: Minimal Failure Story için tekrar çalıştırılabilir küçültme
+
+- Tarih: 2026-12-16. Rol: Motor. Dal: `main`.
+- `minimal_failure.py`, yalnız aynı `ViolationClass` döndüren yeni aday replay sonuçlarından olay gruplarını çıkaran sınırlı delta-debugging çekirdeğini ekler. Aday sonucu çağıranın normal worker ile çalıştırdığı `replay_candidate` fonksiyonundan gelir; salt timeline/log kırpımı başarı kabul edilmez.
+- Sonuç; başlangıç ve azaltılmış olay sayısını, korunan orijinal indeksleri, her adayın yeniden üreme sonucunu ve durma nedenini taşır. `COMPLETE` yalnız denenen çıkarımlar için 1-minimal sonucu belirtir; küresel minimum iddiası yoktur.
+- `MINIMAL_FAILURE_STORY_ENABLED=False` varsayılandır. `MINIMAL_FAILURE_STORY_MAX_ATTEMPTS` gerçek aday yürütmelerinin sert bütçesidir; `BUDGET_EXHAUSTED` veya `CANCELLED` sonucunda en son doğrulanmış aday döner ve minimal iddiası yapılmaz.
+- Testler ve kalite: hedefli minimal failure paketi 3/3; ilgili Ruff ve `git diff --check` başarılı. Hız talimatına uygun olarak tam regresyon, migration ve Django kontrolleri tekrar çalıştırılmadı. Model, migration veya bağımlılık değişmedi.
+- Devir: G055 insan clean-clone kayıtları nedeniyle REVIEW kalır. G060 REVIEW; G061 başlatılmadı ve kullanıcı inceleme onayı bekleniyor.
