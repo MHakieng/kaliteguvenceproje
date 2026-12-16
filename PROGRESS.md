@@ -760,3 +760,18 @@ Devir: G050, mevcut API/model katmanını değiştirmeden Django Templates temel
 - `/policies/` mevcut `PolicyDefinitionForm` doğrulamasını kullanarak `LifecyclePolicy` ile ilk frozen revizyonu tek transaction'da oluşturur. `/scenarios/` T01–T16 kataloğunu seçili hedefin güncel capability snapshot'ına göre mevcut planlayıcıyla READY/SKIPPED/BLOCKED olarak gösterir.
 - Testler ve kalite: dashboard template flow (login → target ekleme → check → politika/revizyon → katalog hedef seçimi) ve validation 2/2; mevcut auth CSRF paketiyle toplam 5/5; ilgili Ruff ve `git diff --check` başarılı. Hız odaklı talimata göre tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
 - Devir: G050 REVIEW. G051 başlatılmadı; kullanıcı inceleme onayı bekleniyor.
+
+### G050 inceleme onayı · 2026-12-16
+
+Kullanıcı G050 template shell, hedef, politika ve senaryo ekranlarını onayladı. G050 `REVIEW → DONE` durumuna geçirildi; geliştirme commit'i `535c79705f9c7ec9b949022267ef0bc1297b195e` olarak görev panosuna eklendi. Sonraki `df20c1689031028f4b6e9a24064663eb5a60cbe6` commit'i yalnız gerçek test sayısını 2/2 olarak düzeltti.
+
+Devir: G051 mevcut Django Template shell üzerinde run başlatma, durum, sonuç ve iptal ekranlarını ele alır.
+
+## G051 — Django Templates: run başlatma, durum polling ve sonuç ekranı
+
+- Tarih: 2026-12-16. Rol: Platform. Dal: `main`.
+- `/runs/` mevcut sahiplik, capability ve frozen snapshot kontrollerini taşıyan `queue_run` servisiyle yalnız `QUEUED` run açan CSRF korumalı bir form sunar; worker HTTP isteği içinde çalıştırılmaz. Run listesi hedef, senaryo, execution state ve ürün outcome'u ayrı alanlarda gösterir.
+- `/runs/<uuid>/` adımları ve her `RuleEvaluation` verdict/gerekçe/kanıt güvenini gösterir. Status API'sinden iki saniyede bir okuyan küçük vanilla JS, execution state, outcome, step progress ve terminal nedeni günceller; ürün kararı tarayıcıda hesaplanmaz.
+- `/runs/<uuid>/cancel/` mevcut güvenli `request_cancel` servisini kullanır. Template `ERROR` ile boş/ayrı product outcome'u korur; ERROR doğrudan FAIL olarak gösterilmez.
+- Testler ve kalite: run form/detail/ERROR ayrımı/cancel paketi 2/2; G050 dashboard ve auth/CSRF testleriyle ilgili paket 7/7; Ruff ve `git diff --check` başarılı. Hız odaklı talimata uygun olarak tam regresyon, Django/migration kontrolleri tekrarlanmadı; model veya migration değişmedi.
+- Devir: G051 REVIEW. G052 başlatılmadı; kullanıcı inceleme onayı bekleniyor.

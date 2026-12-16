@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Koşular | DataJourney{% endblock %}
+{% block content %}
+<h1>Test koşuları</h1>
+<p>Form yalnız bir koşuyu kuyruğa alır; worker arka planda çalışır.</p>
+<form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Koşuyu başlat</button></form>
+<h2>Son koşular</h2>
+<table><thead><tr><th>Senaryo</th><th>Hedef</th><th>Yürütme</th><th>Ürün sonucu</th><th></th></tr></thead><tbody>
+{% for run in runs %}<tr><td>{{ run.scenario_revision.scenario.code }}</td><td>{{ run.target.name }}</td><td>{{ run.execution_state }}</td><td>{{ run.test_outcome|default:"—" }}</td><td><a href="{% url 'run-detail' run.pk %}">Ayrıntı</a></td></tr>
+{% empty %}<tr><td colspan="5">Henüz koşu yok.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

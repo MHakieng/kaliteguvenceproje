@@ -4,7 +4,8 @@ from django import forms
 from django.db import transaction
 
 from apps.policies.forms import PolicyDefinitionForm
-from apps.policies.models import LifecyclePolicy
+from apps.policies.models import LifecyclePolicy, PolicyRevision
+from apps.scenarios.models import TestScenario
 from apps.targets.models import TestTarget
 
 
@@ -58,3 +59,21 @@ class PolicyCreateForm(PolicyDefinitionForm):
             )
             super().save(policy)
         return policy
+
+
+class RunStartForm(forms.Form):
+    target = forms.ModelChoiceField(queryset=TestTarget.objects.none(), label="Hedef")
+    policy_revision = forms.ModelChoiceField(queryset=PolicyRevision.objects.none(), label="Politika revizyonu")
+    scenario = forms.ModelChoiceField(queryset=TestScenario.objects.none(), label="Senaryo")
+    variant = forms.CharField(max_length=64, required=False, label="Varyant")
+    seed = forms.IntegerField(required=False, label="Seed")
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target"].queryset = TestTarget.objects.filter(owner=user, enabled=True).order_by("name", "id")
+        self.fields["policy_revision"].queryset = PolicyRevision.objects.filter(
+            policy__created_by=user, frozen=True,
+        ).select_related("policy").order_by("policy__name", "-version")
+        self.fields["scenario"].queryset = TestScenario.objects.filter(
+            active_revision__isnull=False,
+        ).order_by("code")

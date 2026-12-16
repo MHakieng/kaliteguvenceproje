@@ -1,16 +1,20 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import FormView, TemplateView
+from rest_framework.exceptions import APIException
 
+from apps.executions.models import ExecutionState, TestRun
+from apps.executions.services.recovery import request_cancel
+from apps.executions.services.run_service import queue_run
 from apps.scenarios.models import TestScenario
 from apps.scenarios.services.planning import plan_scenario
 from apps.targets.connection import check_target, current_target_capabilities
 from apps.targets.models import TestTarget
 
-from .forms import PolicyCreateForm, TargetForm
+from .forms import PolicyCreateForm, RunStartForm, TargetForm
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
@@ -88,3 +92,63 @@ class ScenarioListView(LoginRequiredMixin, TemplateView):
             ],
         })
         return context
+
+
+class RunListView(LoginRequiredMixin, FormView):
+    template_name = "executions/list.html"
+    form_class = RunStartForm
+    success_url = "/runs/"
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"user": self.request.user}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["runs"] = TestRun.objects.filter(requested_by=self.request.user).select_related(
+            "target", "scenario_revision__scenario", "policy_revision__policy",
+        ).order_by("-created_at")
+        return context
+
+    def form_valid(self, form):
+        try:
+            run = queue_run(
+                requested_by=self.request.user,
+                target_id=form.cleaned_data["target"].pk,
+                policy_revision_id=form.cleaned_data["policy_revision"].pk,
+                scenario_code=form.cleaned_data["scenario"].code,
+                variant=form.cleaned_data["variant"] or None,
+                seed=form.cleaned_data["seed"],
+            )
+        except APIException as exc:
+            form.add_error(None, exc.detail)
+            return self.form_invalid(form)
+        messages.success(self.request, "Koşu kuyruğa alındı; durum ekranından izleyin.")
+        return HttpResponseRedirect(reverse("run-detail", kwargs={"pk": run.pk}))
+
+
+class RunDetailView(LoginRequiredMixin, TemplateView):
+    template_name = "executions/detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        run = get_object_or_404(
+            TestRun.objects.filter(requested_by=self.request.user).select_related(
+                "target", "scenario_revision__scenario", "policy_revision__policy",
+            ).prefetch_related("steps", "rule_evaluations__violations"),
+            pk=self.kwargs["pk"],
+        )
+        context["run"] = run
+        context["can_cancel"] = run.execution_state not in {
+            ExecutionState.COMPLETED, ExecutionState.ERROR, ExecutionState.CANCELLED,
+        }
+        return context
+
+
+class RunCancelPageView(LoginRequiredMixin, TemplateView):
+    def post(self, request, pk):
+        try:
+            request_cancel(pk, request.user)
+            messages.success(request, "İptal isteği kaydedildi.")
+        except APIException as exc:
+            messages.error(request, str(exc.detail))
+        return redirect("run-detail", pk=pk)

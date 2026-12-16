@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}DataJourney{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    {% block extra_js %}{% endblock %}
 </head>
 <body>
     <header class="site-header">
@@ -15,6 +16,7 @@
             <a href="{% url 'target-list' %}">Hedefler</a>
             <a href="{% url 'policy-list' %}">Politikalar</a>
             <a href="{% url 'scenario-page' %}">Senaryolar</a>
+            <a href="{% url 'run-list' %}">Koşular</a>
         </nav>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Oturumu kapat</button></form>
         {% endif %}
