@@ -8,7 +8,7 @@ class PolicyDefinitionForm(forms.Form):
     components = forms.MultipleChoiceField(
         choices=[(component, component) for component in COMPONENTS],
         widget=forms.CheckboxSelectMultiple,
-        label="Bilesenler",
+        label="Bileşenler",
     )
 
     def __init__(self, *args, **kwargs):

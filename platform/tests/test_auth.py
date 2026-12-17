@@ -46,8 +46,8 @@ def test_django_login_logout_and_form_csrf(credentials):
     assert b"csrfmiddlewaretoken" in form.content
     assert client.post(LOGIN, credentials).status_code == 403
     token = client.cookies["csrftoken"].value
-    assert client.post(LOGIN, credentials | {"csrfmiddlewaretoken": token}).url == "/"
-    assert client.get("/").status_code == 200
+    assert client.post(LOGIN, credentials | {"csrfmiddlewaretoken": token}).url == "/targets/"
+    assert client.get("/").url == "/targets/"
 
     assert client.post("/accounts/logout/").status_code == 403
     token = client.cookies["csrftoken"].value

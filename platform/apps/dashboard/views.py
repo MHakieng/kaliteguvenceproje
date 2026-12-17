@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import FormView, TemplateView
+from django.views.generic import FormView, RedirectView, TemplateView
 from rest_framework.exceptions import APIException
 
 from apps.evidence.services.export import ReportNotReady, create_report_snapshot
@@ -21,8 +21,8 @@ from apps.targets.models import TestTarget
 from .forms import PolicyCreateForm, RunStartForm, TargetForm
 
 
-class DashboardView(LoginRequiredMixin, TemplateView):
-    template_name = "dashboard/index.html"
+class HomeRedirectView(LoginRequiredMixin, RedirectView):
+    pattern_name = "target-list"
 
 
 class TargetListView(LoginRequiredMixin, FormView):

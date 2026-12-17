@@ -1,5 +1,5 @@
 from apps.dashboard.views import (
-    DashboardView,
+    HomeRedirectView,
     PolicyListView,
     RunCancelPageView,
     RunDetailView,
@@ -36,7 +36,7 @@ def health(request):
 
 
 urlpatterns = [
-    path("", DashboardView.as_view(), name="dashboard"),
+    path("", HomeRedirectView.as_view(), name="home"),
     path("accounts/login/", LoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("targets/", TargetListView.as_view(), name="target-list"),

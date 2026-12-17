@@ -23,7 +23,8 @@ def client_and_user(django_user_model, monkeypatch):
 @pytest.mark.django_db
 def test_template_flow_creates_target_policy_and_shows_catalog(client_and_user, monkeypatch):
     client, user = client_and_user
-    assert client.get("/").status_code == 200
+    home = client.get("/")
+    assert home.status_code == 302 and home.url == "/targets/"
     target_page = client.get("/targets/")
     assert target_page.status_code == 200 and b"csrfmiddlewaretoken" in target_page.content
     target_response = client.post("/targets/", {

@@ -25,6 +25,18 @@ class TargetForm(forms.ModelForm):
             "endpoint_paths": "Geçerli JSON nesnesi (isteğe bağlı).",
             "response_mapping": "Geçerli JSON nesnesi (isteğe bağlı).",
         }
+        labels: ClassVar[dict] = {
+            "name": "Hedef adı",
+            "kind": "Hedef türü",
+            "mode": "Çalışma modu",
+            "base_url": "Temel adres",
+            "environment_label": "Ortam etiketi",
+            "adapter_key": "Adaptör anahtarı",
+            "endpoint_paths": "Uç nokta yolları",
+            "response_mapping": "Yanıt eşlemesi",
+            "auth_env_key": "Kimlik bilgisi çevre değişkeni",
+            "enabled": "Etkin",
+        }
 
     def clean(self):
         cleaned = super().clean()
