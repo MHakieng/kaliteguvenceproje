@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Hedefler | DataJourney{% endblock %}
+{% block extra_js %}<script src="{% static 'js/form_modal.js' %}" defer></script>{% endblock %}
 {% block content %}
-<section class="page-heading"><div><h1>Hedefler</h1></div></section>
-<div class="panel-grid">
-    <section class="table-panel"><div class="section-heading"><div><h2>Kayıtlı hedefler</h2></div></div><div class="table-wrap"><table><thead><tr><th>Ad</th><th>Tür / mod</th><th>Sağlık</th><th></th></tr></thead><tbody>
+<section class="page-heading"><div><h1>Hedefler</h1></div><button type="button" data-modal-open="target-form-modal">Hedef ekle</button></section>
+<section class="table-panel"><div class="section-heading"><div><h2>Kayıtlı hedefler</h2></div></div><div class="table-wrap"><table><thead><tr><th>Ad</th><th>Tür / mod</th><th>Sağlık</th><th></th></tr></thead><tbody>
     {% for target in targets %}<tr><td><strong>{{ target.name }}</strong></td><td>{{ target.kind }}<br><small>{{ target.mode }}</small></td><td><span class="status-chip status-{{ target.last_health_status|lower }}">{{ target.last_health_status }}</span></td><td><form method="post" action="{% url 'target-check-page' target.pk %}">{% csrf_token %}<button>Bağlantıyı kontrol et</button></form></td></tr>
     {% empty %}<tr><td colspan="4">Henüz hedef yok.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="panel form-panel"><h2>Hedef ekle</h2><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Hedefi kaydet</button></form></section>
-</div>
+<dialog id="target-form-modal" class="form-modal" data-form-modal {% if form.errors %}data-open-on-load{% endif %}><div class="modal-header"><h2>Hedef ekle</h2><button type="button" class="modal-close" data-modal-close aria-label="Kapat">×</button></div><form method="post" class="compact-form modal-form" novalidate>{% csrf_token %}{{ form.as_p }}<div class="modal-actions"><button type="button" class="button-secondary" data-modal-close>Vazgeç</button><button>Hedefi kaydet</button></div></form></dialog>
 {% endblock %}

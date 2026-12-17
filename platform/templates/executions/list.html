@@ -2,8 +2,8 @@
 {% block title %}Koşular | DataJourney{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>Koşular</h1></div></section>
-<div class="panel-grid">
-    <section class="panel form-panel run-form"><h2>Yeni koşu</h2><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Koşuyu başlat</button></form></section>
+<div class="single-panel-grid">
+    <section class="panel form-panel run-form"><h2>Yeni koşu</h2><form method="post" class="run-start-form" novalidate>{% csrf_token %}{{ form.as_p }}<button>Koşuyu başlat</button></form></section>
 </div>
 <section class="run-summary" aria-labelledby="run-summary-title"><h2 id="run-summary-title">Koşu özeti</h2><div class="summary-grid">{% for item in run_summary %}<div><span>{{ item.label }}</span><strong>{{ item.count }}</strong><meter min="0" max="{{ run_total|default:1 }}" value="{{ item.count }}">{{ item.count }}</meter></div>{% endfor %}</div></section>
 <section class="table-panel"><div class="section-heading"><div><h2>Geçmiş koşular</h2></div></div><form method="get" class="filters" aria-label="Koşu filtreleri"><label for="execution-state">Yürütme<select id="execution-state" name="state"><option value="">Tümü</option>{% for value, label in state_choices %}<option value="{{ value }}" {% if value == selected_state %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label for="test-outcome">Ürün sonucu<select id="test-outcome" name="outcome"><option value="">Tümü</option>{% for value, label in outcome_choices %}<option value="{{ value }}" {% if value == selected_outcome %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button>Filtrele</button><a href="{% url 'run-list' %}">Temizle</a></form>{% if filter_error %}<p class="alert error" role="alert">{{ filter_error }}</p>{% endif %}<div class="table-wrap"><table><thead><tr><th>Senaryo</th><th>Hedef</th><th>Yürütme</th><th>Ürün sonucu</th><th></th></tr></thead><tbody>

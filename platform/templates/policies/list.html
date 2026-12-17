@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Politikalar | DataJourney{% endblock %}
+{% block extra_js %}<script src="{% static 'js/form_modal.js' %}" defer></script>{% endblock %}
 {% block content %}
-<section class="page-heading"><div><h1>Politikalar</h1></div></section>
-<div class="panel-grid">
-    <section class="table-panel"><div class="section-heading"><div><h2>Politika kayıtları</h2></div></div><div class="table-wrap"><table><thead><tr><th>Ad</th><th>Açıklama</th><th>Aktif revizyon</th></tr></thead><tbody>
+<section class="page-heading"><div><h1>Politikalar</h1></div><button type="button" data-modal-open="policy-form-modal">Politika oluştur</button></section>
+<section class="table-panel"><div class="section-heading"><div><h2>Politika kayıtları</h2></div></div><div class="table-wrap"><table><thead><tr><th>Ad</th><th>Açıklama</th><th>Aktif revizyon</th></tr></thead><tbody>
     {% for policy in policies %}<tr><td><strong>{{ policy.name }}</strong></td><td>{{ policy.description|default:"—" }}</td><td>{% if policy.active_revision %}<span class="status-chip status-completed">v{{ policy.active_revision.version }}</span>{% else %}—{% endif %}</td></tr>
     {% empty %}<tr><td colspan="3">Henüz politika yok.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="panel form-panel"><h2>Politika oluştur</h2><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Politikayı dondur</button></form></section>
-</div>
+<dialog id="policy-form-modal" class="form-modal" data-form-modal {% if form.errors %}data-open-on-load{% endif %}><div class="modal-header"><h2>Politika oluştur</h2><button type="button" class="modal-close" data-modal-close aria-label="Kapat">×</button></div><form method="post" class="compact-form modal-form" novalidate>{% csrf_token %}{{ form.as_p }}<div class="modal-actions"><button type="button" class="button-secondary" data-modal-close>Vazgeç</button><button>Politikayı dondur</button></div></form></dialog>
 {% endblock %}
