@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Senaryolar | DataJourney{% endblock %}
 {% block content %}
-<h1>Senaryo kataloğu</h1>
-<form method="get"><label for="target">Uygunluk hedefi</label><select id="target" name="target"><option value="">Hedef seçin</option>{% for target in targets %}<option value="{{ target.pk }}" {% if selected_target.pk == target.pk %}selected{% endif %}>{{ target.name }}</option>{% endfor %}</select><button>Uygunluğu göster</button></form>
-{% if selected_target %}<p>Seçili hedef: <strong>{{ selected_target.name }}</strong>. Sağlık/capability kaydı yoksa plan bloke gösterilir.</p>{% endif %}
-<table><thead><tr><th>Kod</th><th>Senaryo</th><th>Öncelik</th><th>Gerekli mod</th><th>Uygunluk</th></tr></thead><tbody>
-{% for scenario, plan in scenario_rows %}<tr><td>{{ scenario.code }}</td><td>{{ scenario.name }}<br><small>{{ scenario.description }}</small></td><td>{{ scenario.priority }}</td><td>{{ scenario.required_mode }}</td><td>{{ plan.status }}{% if plan.reason_code %}: {{ plan.reason_code }}{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Katalog henüz yüklenmedi.</td></tr>{% endfor %}</tbody></table>
+<section class="page-heading"><div><p class="eyebrow">Katalog</p><h1>Senaryo uygunluğu</h1><p>Hedefin çalışma modu ve capability snapshot'ına göre T01–T16 planlarını inceleyin.</p></div></section>
+<section class="panel"><form method="get" class="inline-controls"><label for="target">Uygunluk hedefi<select id="target" name="target"><option value="">Hedef seçin</option>{% for target in targets %}<option value="{{ target.pk }}" {% if selected_target.pk == target.pk %}selected{% endif %}>{{ target.name }}</option>{% endfor %}</select></label><button>Uygunluğu göster</button></form>{% if selected_target %}<p class="alert">Seçili hedef: <strong>{{ selected_target.name }}</strong>. Sağlık veya capability kaydı yoksa plan bloke görünür.</p>{% endif %}</section>
+<section class="table-panel"><div class="section-heading"><div><h2>T01–T16 katalog</h2><p>Uygunluk sonucu seçili hedefe göre hesaplanır.</p></div></div><div class="table-wrap"><table><thead><tr><th>Kod</th><th>Senaryo</th><th>Öncelik</th><th>Gerekli mod</th><th>Uygunluk</th></tr></thead><tbody>
+{% for scenario, plan in scenario_rows %}<tr><td><strong>{{ scenario.code }}</strong></td><td>{{ scenario.name }}<br><small>{{ scenario.description }}</small></td><td><span class="priority-chip">{{ scenario.priority }}</span></td><td>{{ scenario.required_mode }}</td><td><span class="status-chip status-{{ plan.status|lower }}">{{ plan.status }}</span>{% if plan.reason_code %}<br><small>{{ plan.reason_code }}</small>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5">Katalog henüz yüklenmedi.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}

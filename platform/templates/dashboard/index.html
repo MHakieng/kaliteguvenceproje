@@ -1,11 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Veri yaşam döngüsü testleri</h1>
-<p>Hedef ekleyin, dondurulmuş politika revizyonu oluşturun ve uygun T01–T16 senaryosunu seçin.</p>
-<div class="cards">
-    <a href="{% url 'target-list' %}">1. Hedefler</a>
-    <a href="{% url 'policy-list' %}">2. Politikalar</a>
-    <a href="{% url 'scenario-page' %}">3. Senaryolar</a>
-    <a href="{% url 'run-list' %}">4. Koşular</a>
-</div>
+<section class="page-heading">
+    <div><p class="eyebrow">Kontrol merkezi</p><h1>Veri yaşam döngüsü testleri</h1><p>Hedefleri, değişmez politika revizyonlarını ve kanıta dayalı senaryoları tek akışta yönetin.</p></div>
+</section>
+<section class="dashboard-grid" aria-label="DataJourney başlangıç akışı">
+    <a class="metric-card" href="{% url 'target-list' %}"><span class="metric-icon" aria-hidden="true">◌</span><strong>Hedefleri bağla</strong><span>Sağlık ve capability kontrolü</span></a>
+    <a class="metric-card" href="{% url 'policy-list' %}"><span class="metric-icon" aria-hidden="true">◇</span><strong>Politikayı dondur</strong><span>Revizyonu koşudan önce sabitle</span></a>
+    <a class="metric-card" href="{% url 'scenario-page' %}"><span class="metric-icon" aria-hidden="true">▤</span><strong>Uyumluluğu incele</strong><span>T01–T16 planını doğrula</span></a>
+    <a class="metric-card" href="{% url 'run-list' %}"><span class="metric-icon" aria-hidden="true">↗</span><strong>Koşuyu izle</strong><span>Verdict ve kanıtları ayır</span></a>
+    <article class="journey-card panel">
+        <p class="eyebrow">Önerilen akış</p><h2>Güvenilir bir koşu dört net adımdan oluşur.</h2><p>Her aşama dondurulmuş yapılandırma ve run-scoped kanıtla bir sonrakine bağlanır.</p>
+        <div class="journey-steps">
+            <a href="{% url 'target-list' %}"><span class="journey-index">01</span>Hedef<small>Bağlantı ve yetenek</small></a>
+            <a href="{% url 'policy-list' %}"><span class="journey-index">02</span>Politika<small>İhlal sınırları</small></a>
+            <a href="{% url 'scenario-page' %}"><span class="journey-index">03</span>Senaryo<small>Plan uyumluluğu</small></a>
+            <a href="{% url 'run-list' %}"><span class="journey-index">04</span>Koşu<small>Karar ve kanıt</small></a>
+        </div>
+    </article>
+    <aside class="dashboard-note panel">
+        <p class="eyebrow">Tasarım ilkesi</p><h2>Yürütme ile ürün sonucunu ayır.</h2><p>Altyapı hataları, iptal ve cleanup bilgileri ürün kusurundan bağımsız görünür. Kararlar yalnız kaydedilen gözlemlerden üretilir.</p>
+        <ul class="key-list"><li><i></i>Değişmez hedef, politika ve senaryo snapshot'ları</li><li><i></i>Run bazlı izlenebilir kanıtlar</li><li><i></i>Tekrarlanabilir replay akışı</li></ul>
+    </aside>
+</section>
 {% endblock %}

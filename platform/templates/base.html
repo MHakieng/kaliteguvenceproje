@@ -8,23 +8,37 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     {% block extra_js %}{% endblock %}
 </head>
-<body>
+<body class="{% if user.is_authenticated %}app-page{% else %}auth-page{% endif %}">
     <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
-    <header class="site-header">
-        <a class="brand" href="{% url 'dashboard' %}">DataJourney</a>
-        {% if user.is_authenticated %}
-        <nav aria-label="Ana menü">
-            <a href="{% url 'target-list' %}">Hedefler</a>
-            <a href="{% url 'policy-list' %}">Politikalar</a>
-            <a href="{% url 'scenario-page' %}">Senaryolar</a>
-            <a href="{% url 'run-list' %}">Koşular</a>
-        </nav>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Oturumu kapat</button></form>
-        {% endif %}
-    </header>
-    <main id="main-content" tabindex="-1">
+    {% if user.is_authenticated %}
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="{% url 'dashboard' %}">
+                <span class="brand-mark" aria-hidden="true">◈</span>
+                <span class="brand-copy">DataJourney<small>Lifecycle testing</small></span>
+            </a>
+            <p class="nav-label">Çalışma alanı</p>
+            <nav class="nav" aria-label="Ana menü">
+                <a class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon" aria-hidden="true">⌂</span>Genel bakış</a>
+                <a class="{% if request.resolver_match.url_name == 'target-list' %}is-active{% endif %}" href="{% url 'target-list' %}"><span class="nav-icon" aria-hidden="true">◌</span>Hedefler</a>
+                <a class="{% if request.resolver_match.url_name == 'policy-list' %}is-active{% endif %}" href="{% url 'policy-list' %}"><span class="nav-icon" aria-hidden="true">◇</span>Politikalar</a>
+                <a class="{% if request.resolver_match.url_name == 'scenario-page' %}is-active{% endif %}" href="{% url 'scenario-page' %}"><span class="nav-icon" aria-hidden="true">▤</span>Senaryolar</a>
+                <a class="{% if request.resolver_match.url_name == 'run-list' or request.resolver_match.url_name == 'run-detail' %}is-active{% endif %}" href="{% url 'run-list' %}"><span class="nav-icon" aria-hidden="true">↗</span>Koşular</a>
+            </nav>
+            <div class="sidebar-footer">
+                <span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+                <span class="account-name">{{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="sign-out" type="submit" title="Oturumu kapat" aria-label="Oturumu kapat">↗</button></form>
+            </div>
+        </aside>
+        <div class="workspace">
+            <header class="topbar"><span class="topbar-crumb">Veri yaşam döngüsü güvence platformu</span><span class="topbar-state">Yerel çalışma alanı</span></header>
+            <main id="main-content" class="page-content" tabindex="-1">
+    {% else %}
+    <main id="main-content" class="auth-shell" tabindex="-1">
+    {% endif %}
         {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
         {% block content %}{% endblock %}
-    </main>
+    {% if user.is_authenticated %}</main></div></div>{% else %}</main>{% endif %}
 </body>
 </html>

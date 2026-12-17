@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Politikalar | DataJourney{% endblock %}
 {% block content %}
-<h1>Yaşam döngüsü politikaları</h1>
-<table><thead><tr><th>Ad</th><th>Açıklama</th><th>Aktif revizyon</th></tr></thead><tbody>
-{% for policy in policies %}<tr><td>{{ policy.name }}</td><td>{{ policy.description|default:"—" }}</td><td>{% if policy.active_revision %}v{{ policy.active_revision.version }}{% else %}—{% endif %}</td></tr>
-{% empty %}<tr><td colspan="3">Henüz politika yok.</td></tr>{% endfor %}</tbody></table>
-<h2>Politika ve ilk revizyon</h2>
-<form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Politikayı dondur</button></form>
+<section class="page-heading"><div><p class="eyebrow">Karar sınırları</p><h1>Yaşam döngüsü politikaları</h1><p>Kurallar revision olarak dondurulur; önceki koşuların karar bağlamı değişmez.</p></div></section>
+<div class="panel-grid">
+    <section class="table-panel"><div class="section-heading"><div><h2>Politika kayıtları</h2><p>Etkin frozen revizyonlar</p></div></div><div class="table-wrap"><table><thead><tr><th>Ad</th><th>Açıklama</th><th>Aktif revizyon</th></tr></thead><tbody>
+    {% for policy in policies %}<tr><td><strong>{{ policy.name }}</strong></td><td>{{ policy.description|default:"—" }}</td><td>{% if policy.active_revision %}<span class="status-chip status-completed">v{{ policy.active_revision.version }}</span>{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">Henüz politika yok.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="panel form-panel"><p class="eyebrow">Yeni revision</p><h2>Politikayı dondur</h2><p>Seçtiğiniz bileşenler ve etkin kurallar ilk revision ile birlikte sabitlenir.</p><form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button>Politikayı dondur</button></form></section>
+</div>
 {% endblock %}

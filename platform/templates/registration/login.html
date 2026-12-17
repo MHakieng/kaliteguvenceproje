@@ -1,11 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Oturum aç | DataJourney{% endblock %}
 {% block content %}
-<h1>Oturum aç</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Oturum aç</button>
-</form>
+<section class="auth-card"><div class="auth-brand"><span class="brand-mark" aria-hidden="true">◈</span>DataJourney</div><p class="eyebrow">Yerel çalışma alanı</p><h1>Oturum aç</h1><p>Veri yaşam döngüsü testlerini ve kanıtlarını güvenle yönetin.</p><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button type="submit">Oturum aç</button></form></section>
 {% endblock %}

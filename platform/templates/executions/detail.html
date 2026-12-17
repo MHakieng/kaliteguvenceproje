@@ -3,21 +3,9 @@
 {% block title %}Koşu {{ run.pk }} | DataJourney{% endblock %}
 {% block extra_js %}<script src="{% static 'js/run_status.js' %}" defer></script>{% endblock %}
 {% block content %}
-<h1>{{ run.scenario_revision.scenario.code }} koşusu</h1>
-<section id="run-status" data-run-status-url="{% url 'run-status' run.pk %}" aria-live="polite">
-    <p>Yürütme durumu: <strong data-execution-state>{{ run.execution_state }}</strong></p>
-    <p>Ürün sonucu: <strong data-test-outcome>{{ run.test_outcome|default:"—" }}</strong></p>
-    <p>İlerleme: <span data-progress>{{ run.steps.count }}/{{ run.steps.count }}</span></p>
-    <p data-terminal-reason>{% if run.terminal_reason %}Neden: {{ run.terminal_reason }}{% endif %}</p>
-    <p data-run-status-error role="status"></p>
-</section>
-{% if can_cancel %}<form method="post" action="{% url 'run-cancel-page' run.pk %}">{% csrf_token %}<button>Koşuyu iptal et</button></form>{% endif %}
-<p><a href="{% url 'timeline-page' run.pk %}">Zaman çizelgesi</a> · <a href="{% url 'report-page' run.pk %}">Rapor ve replay</a></p>
-<h2>Adımlar</h2>
-<table><thead><tr><th>#</th><th>İşlem</th><th>Durum</th><th>Hata</th></tr></thead><tbody>
-{% for step in run.steps.all %}<tr><td>{{ step.index }}</td><td>{{ step.action }}</td><td>{{ step.status }}</td><td>{{ step.error_code|default:"—" }}</td></tr>{% endfor %}</tbody></table>
-<h2>Kural kararları</h2>
-<table><thead><tr><th>Kural</th><th>Verdict</th><th>Gerekçe</th><th>Kanıt güveni</th></tr></thead><tbody>
-{% for evaluation in run.rule_evaluations.all %}<tr><td>{{ evaluation.rule_code }}</td><td>{{ evaluation.status }}</td><td>{{ evaluation.reason_code }}</td><td>{{ evaluation.confidence }}</td></tr>
-{% empty %}<tr><td colspan="4">Henüz kural değerlendirmesi yok.</td></tr>{% endfor %}</tbody></table>
+<section class="page-heading"><div><p class="eyebrow">Koşu ayrıntısı</p><h1>{{ run.scenario_revision.scenario.code }} koşusu</h1><p>Canlı yürütme bilgisi ve kalıcı kural kararları aynı run bağlamında sunulur.</p></div></section>
+<section id="run-status" class="run-status-card" data-run-status-url="{% url 'run-status' run.pk %}" aria-live="polite"><div class="status-stat"><span>Yürütme</span><strong data-execution-state>{{ run.execution_state }}</strong></div><div class="status-stat"><span>Ürün sonucu: <strong data-test-outcome>{{ run.test_outcome|default:"—" }}</strong></span></div><div class="status-stat"><span>İlerleme</span><strong data-progress>{{ run.steps.count }}/{{ run.steps.count }}</strong></div><p class="status-reason" data-terminal-reason>{% if run.terminal_reason %}Neden: {{ run.terminal_reason }}{% endif %}</p><p data-run-status-error role="status"></p></section>
+<div class="run-actions">{% if can_cancel %}<form method="post" action="{% url 'run-cancel-page' run.pk %}">{% csrf_token %}<button>Koşuyu iptal et</button></form>{% endif %}<a class="button button-secondary" href="{% url 'timeline-page' run.pk %}">Zaman çizelgesi</a><a class="button button-secondary" href="{% url 'report-page' run.pk %}">Rapor ve replay</a></div>
+<section class="table-panel"><div class="section-heading"><div><h2>Adımlar</h2><p>Her adımın yürütme durumu ayrı kaydedilir.</p></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>İşlem</th><th>Durum</th><th>Hata</th></tr></thead><tbody>{% for step in run.steps.all %}<tr><td>{{ step.index }}</td><td><strong>{{ step.action }}</strong></td><td><span class="status-chip status-{{ step.status|lower }}">{{ step.status }}</span></td><td>{{ step.error_code|default:"—" }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="table-panel"><div class="section-heading"><div><h2>Kural kararları</h2><p>Verdict'ler execution status'ten bağımsız değerlendirilir.</p></div></div><div class="table-wrap"><table><thead><tr><th>Kural</th><th>Verdict</th><th>Gerekçe</th><th>Kanıt güveni</th></tr></thead><tbody>{% for evaluation in run.rule_evaluations.all %}<tr><td><strong>{{ evaluation.rule_code }}</strong></td><td><span class="status-chip status-{{ evaluation.status|lower }}">{{ evaluation.status }}</span></td><td>{{ evaluation.reason_code }}</td><td>{{ evaluation.confidence }}</td></tr>{% empty %}<tr><td colspan="4">Henüz kural değerlendirmesi yok.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}
